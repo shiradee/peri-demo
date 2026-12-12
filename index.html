@@ -264,6 +264,11 @@ img{display:block}
 .hs-link:hover{text-decoration:underline}
 @media (max-width:1100px){.rail6{flex-wrap:wrap}.rail6 ol{order:3;flex-basis:100%;overflow-x:auto}.rail6-more{margin-left:auto}}
 @media (max-width:760px){.rail6 button span{display:none}.rail6 button{padding:7px}}
+.vrow{display:flex;align-items:center;gap:14px}
+.vheard{font-size:13px;color:#AEB8C6;min-height:18px}
+.vhint{font-size:12px;color:#7D8796;margin-top:auto}
+.drive .iconbtn.mic{background:#232A35;color:#EAF0F7}
+.drive .iconbtn.mic.on{background:var(--red);color:#fff}
 /* kiosk */
 .kiosk{right:40px;top:130px;width:640px;height:510px;background:#1A1D23;border-radius:22px;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
 .kiosk::after{content:"";position:absolute;left:50%;bottom:-120px;width:70px;height:120px;transform:translateX(-50%);background:linear-gradient(#2A2E36,#1A1D23)}
@@ -290,11 +295,11 @@ img{display:block}
 .vcap{font-size:15px;min-height:66px;max-width:250px;color:var(--ui-ink)}
 
 /* truck */
-.truck{left:50%;bottom:40px;transform:translateX(-50%);width:820px;height:400px;background:#0B0D11;border-radius:20px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.truck{left:50%;bottom:32px;transform:translateX(-50%);width:820px;height:470px;background:#0B0D11;border-radius:20px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .truck .screen{height:100%;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:60px 1fr 1fr;background:#12161D;color:#EAF0F7}
 .truck .map svg{width:100%;height:100%;display:block}
-.drive{padding:22px;display:flex;flex-direction:column;gap:14px}
-.drive .say{font-size:22px;line-height:1.3;font-weight:600;min-height:118px}
+.drive{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.drive .say{font-size:20px;line-height:1.3;font-weight:600;min-height:104px}
 .wave{display:flex;gap:4px;align-items:center;height:36px}
 .wave i{width:5px;border-radius:3px;background:linear-gradient(#8F84FF,#5EC8FF);height:8px;transition:height .12s}
 .wave.on i{animation:wv .9s ease-in-out infinite}
@@ -609,10 +614,13 @@ const set = patch => { Object.assign(S, patch); listeners.forEach(f => f()); };
 let soundOn = false;
 const soundBtn = $("#sound");
 soundBtn.addEventListener("click", () => { soundOn = !soundOn; soundBtn.setAttribute("aria-pressed", soundOn); soundBtn.textContent = soundOn ? "🔊 Voice on" : "🔈 Voice off"; if (!soundOn) speechSynthesis?.cancel(); });
-function speak(text, waveEl) {
+let activeRec = null, activeBtn = null, micUsed = false;
+function stopListening() { if (activeRec) { const r = activeRec; activeRec = null; try { r.abort(); } catch {} } if (activeBtn) { activeBtn.classList.remove("on"); activeBtn = null; } }
+function speak(text, waveEl, onDone) {
   if (waveEl) waveEl.classList.add("on");
-  const done = () => waveEl && waveEl.classList.remove("on");
+  const done = () => { waveEl && waveEl.classList.remove("on"); onDone && onDone(); };
   if (!soundOn || !("speechSynthesis" in window)) { setTimeout(done, Math.min(4000, 60 * text.length)); return; }
+  stopListening();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[·•]/g, ","));
   u.rate = 1.02; u.onend = done; u.onerror = done;
@@ -620,15 +628,31 @@ function speak(text, waveEl) {
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const micMsg = err => !SR ? "Voice input needs Chrome or Safari. Type instead." : (err === "not-allowed" || err === "service-not-allowed") ? "Mic blocked here. Allow it in your browser, or type." : "Didn't catch that. Tap the mic and try again.";
+// One tap = one answer. Tapping again while listening cancels. Peri never listens while it is talking.
 function listen(btn, onText) {
   if (!SR) { onText(null); return; }
-  const r = new SR(); r.lang = "en-US"; r.interimResults = false; r.maxAlternatives = 1;
-  btn.classList.add("on"); btn.setAttribute("aria-label", "Listening");
-  let got = false;
-  r.onresult = e => { got = true; onText(e.results[0][0].transcript); };
-  r.onerror = e => { got = true; onText(null, e.error); };
-  r.onend = () => { btn.classList.remove("on"); btn.setAttribute("aria-label", "Talk to Peri"); if (!got) onText(null, "no-speech"); };
-  try { r.start(); } catch { btn.classList.remove("on"); onText(null); }
+  const wasThis = activeBtn === btn;
+  stopListening();
+  if (wasThis) return;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  const r = new SR(); r.lang = "en-US"; r.interimResults = false; r.continuous = false; r.maxAlternatives = 1;
+  activeRec = r; activeBtn = btn;
+  btn.classList.add("on"); btn.setAttribute("aria-label", "Listening. Tap to stop");
+  let handled = false;
+  const finish = (t, err) => {
+    if (handled) return; handled = true;
+    if (activeRec === r) activeRec = null;
+    if (activeBtn === btn) activeBtn = null;
+    btn.classList.remove("on"); btn.setAttribute("aria-label", "Talk to Peri");
+    try { r.stop(); } catch {}
+    if (err === "aborted") return;
+    if (t) micUsed = true;
+    onText(t || null, err);
+  };
+  r.onresult = e => { const res = e.results[e.results.length - 1]; if (res && res.isFinal !== false) finish(String(res[0].transcript || "").trim()); };
+  r.onerror = e => finish(null, e.error);
+  r.onend = () => finish(null, "no-speech");
+  try { r.start(); } catch { finish(null, "busy"); }
 }
 
 // ---------- optional live model ----------
@@ -825,7 +849,7 @@ VIEWS["lee-kiosk"] = {
       if (/task|next|do/.test(q)) return answer("Next up: restock aisle 7 endcap, then help Malcolm with the new display.");
       return answer("I can check stock, your tasks, or how your water fix is doing.");
     };
-    mic.addEventListener("click", () => { mic.classList.add("on"); cap.textContent = "Listening…"; listen(mic, t => { mic.classList.remove("on"); if (t) { cap.textContent = "“" + t + "”"; setTimeout(() => route(t), 500); } else route("water"); }); });
+    mic.addEventListener("click", () => { cap.textContent = "Listening…"; listen(mic, (t, err) => { if (t) { cap.textContent = "“" + t + "”"; setTimeout(() => route(t), 500); } else cap.textContent = micMsg(err); }); });
     const dev = h("div", { class: "device kiosk ui" }, h("div", { class: "screen" },
       h("div", { class: "kpanel" },
         h("div", { class: "ktabs", "aria-hidden": "true" }, h("span", { class: "on", text: "Today" }), h("span", { text: "Tasks" }), h("span", { text: "Team" }), h("span", { text: "Schedule" })),
@@ -856,16 +880,33 @@ VIEWS["roni-truck"] = {
     const wave = h("div", { class: "wave", "aria-hidden": "true" }, Array.from({ length: 16 }, () => h("i")));
     const eta = h("div", { class: "eta" });
     const btns = h("div", { class: "btns" });
-    const mic = h("button", { class: "iconbtn mic", type: "button", "aria-label": "Answer by voice", html: ICON.mic, style: "width:56px;height:56px" });
-    const line = text => { say.textContent = text; speak(text, wave); };
+    const mic = h("button", { class: "iconbtn mic", type: "button", "aria-label": "Talk to Peri", html: ICON.mic, style: "width:56px;height:56px" });
+    const hint = h("div", { class: "vhint", text: "Tap the mic and talk. After that, Peri listens on its own after each question." });
+    const heard = h("div", { class: "vheard" });
+    let alive = true; const obs = new MutationObserver(() => { if (!dev.isConnected) { alive = false; stopListening(); obs.disconnect(); } });
+    const autoListen = () => { if (alive && micUsed && dev.isConnected) setTimeout(() => alive && !activeRec && listen(mic, onVoice), 250); };
+    const line = (text, expectReply) => { say.textContent = text; speak(text, wave, expectReply ? autoListen : null); };
     const renderEta = () => { eta.innerHTML = ""; eta.append(h("div", {}, h("b", { text: S.rerouted ? "8 stops" : "7 stops" }), "today"), h("div", {}, h("b", { text: S.rerouted ? "1:40 PM" : "—" }), "Store 214 water"), h("div", {}, h("b", { text: S.rerouted ? "+12 min" : "on time" }), "route change")); };
-    const reroute = () => { set({ rerouted: true, transfer: S.transfer === "none" ? "enroute" : S.transfer }); mapEl.innerHTML = SCENES.storeMap({ rerouted: true }); renderEta(); btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "At the dock →", onclick: () => go("roni-glasses") })); line("Rerouted. Carlsbad dock B is 1 mile ahead. I moved your 2 PM drop to after Store 214."); };
-    const ask = () => { btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "Reroute", onclick: reroute }), h("button", { class: "b ghost", type: "button", text: "Later", onclick: () => line("Okay. I'll ask again at the next light. It's urgent, so I'll keep it on top.") }), mic); line("Urgent stop. Pick up 20 cases of water at Carlsbad, dock B, for Store 214. They're under a boil-water notice. Reroute?"); };
-    mic.addEventListener("click", () => listen(mic, t => { if (t && /yes|sure|ok|reroute|do it|yep/i.test(t)) reroute(); else if (t) line("I heard “" + t + "”. Say yes to reroute, or later."); else reroute(); }));
-    const dev = h("div", { class: "device truck ui" }, h("div", { class: "screen" }, h("div", { class: "rail", "aria-hidden": "true" }, h("span", { html: I("nav") }), h("span", { class: "on", html: I("spark") }), h("span", { html: I("music") }), h("span", { html: I("call") })), mapEl, h("div", { class: "drive" }, h("div", { class: "mini-av", style: "color:#AEB8C6" }, periMark(), "Peri · voice first"), say, wave, btns, eta)));
-    stage.append(dev);
+    const afterReroute = () => { btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "At the dock →", onclick: () => go("roni-glasses") })); };
+    const reroute = () => { set({ rerouted: true, transfer: S.transfer === "none" ? "enroute" : S.transfer }); mapEl.innerHTML = SCENES.storeMap({ rerouted: true }); renderEta(); afterReroute(); line("Rerouted. Carlsbad dock B is 1 mile ahead. I moved your 2 PM drop to after Store 214. Anything else?", true); };
+    const ask = () => { btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "Reroute", onclick: reroute }), h("button", { class: "b ghost", type: "button", text: "Later", onclick: () => line("Okay. I'll ask again at the next light. It's urgent, so I'll keep it on top.") })); line("Urgent stop. Pick up 20 cases of water at Carlsbad, dock B, for Store 214. They're under a boil-water notice. Reroute?", true); };
+    function onVoice(t, err) {
+      if (!t) { heard.textContent = err === "no-speech" ? "" : micMsg(err); return; }
+      heard.textContent = "You said: \u201c" + t + "\u201d";
+      const q = t.toLowerCase();
+      if (!S.rerouted && /\b(yes|yeah|yep|sure|ok|okay|reroute|do it|go ahead|please)\b/.test(q)) return reroute();
+      if (!S.rerouted && /\b(no|later|not now|wait)\b/.test(q)) return line("Okay. I'll ask again at the next light. It's urgent, so I'll keep it on top.");
+      if (/how long|eta|when|minutes|far/.test(q)) return line(S.rerouted ? "Carlsbad dock B in 6 minutes, then Store 214 by 1:40." : "Store 214 needs the water by about 1:40. Want me to reroute?", !S.rerouted);
+      if (/next|after|then what|schedule/.test(q)) return line(S.rerouted ? "After Store 214, Vista at 2:20. Paper goods, 6 cases." : "Your next stop is Vista at 2:00, unless you take the water run.", !S.rerouted);
+      if (/why|what for|who/.test(q)) return line("Store 214 is under a boil-water notice and ran out of water. Lee asked for 20 cases from Carlsbad.", !S.rerouted);
+      if (/thank|thanks|cool|great|got it/.test(q)) return line("Anytime. Eyes on the road.");
+      line("I heard \u201c" + t + "\u201d. " + (S.rerouted ? "You can ask how long, or what's next." : "Say yes to reroute, or later."), true);
+    }
+    mic.addEventListener("click", () => listen(mic, onVoice));
+    const dev = h("div", { class: "device truck ui" }, h("div", { class: "screen" }, h("div", { class: "rail", "aria-hidden": "true" }, h("span", { html: I("nav") }), h("span", { class: "on", html: I("spark") }), h("span", { html: I("music") }), h("span", { html: I("call") })), mapEl, h("div", { class: "drive" }, h("div", { class: "mini-av", style: "color:#AEB8C6" }, periMark(), "Peri · voice first"), say, h("div", { class: "vrow" }, mic, wave), heard, btns, eta, hint)));
+    stage.append(dev); obs.observe(stage, { childList: true });
     renderEta();
-    if (S.rerouted) { btns.append(h("button", { class: "b", type: "button", text: "At the dock →", onclick: () => go("roni-glasses") })); line("You're rerouted. Carlsbad dock B is coming up."); } else setTimeout(ask, 500);
+    if (S.rerouted) { afterReroute(); line("You're rerouted. Carlsbad dock B is coming up."); } else setTimeout(ask, 500);
   }
 };
 
