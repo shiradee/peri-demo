@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peri · a multimodal agent for frontline work · Shira Kates</title>
+<meta name="description" content="Try Peri, a working prototype by Shira Kates: one agent across a handheld, a store kiosk, a truck screen, AR glasses and an HQ desktop, using chat, voice and UI.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#101318; --bg2:#171B22; --line:#262C36; --outline:rgba(255,255,255,.2); --text:#EEF1F5; --muted:#9AA4B2;
+  --peri:#6D5EF5; --peri2:#8F84FF; --peri-pale:#EEECFF; --red:#E4472B; --amber:#FFB443; --green:#2FB37A;
+  --ui:#FFFFFF; --ui-ink:#1B1F27; --ui-mid:#5B6472; --ui-line:#E7E9EE; --ui-bg:#F5F6F8;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:var(--peri2)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+img{display:block}
+
+/* top */
+.top{display:flex;align-items:center;gap:12px;padding:16px 28px;border-bottom:1px solid var(--line)}
+.top img{width:28px;height:28px}
+.top .brand{font-weight:700;letter-spacing:-.01em}
+.top .brand span{color:var(--muted);font-weight:500}
+.top .right{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:14px;color:var(--muted)}
+.top .right a{color:var(--text);text-decoration:none;font-weight:600}
+.sound{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--text)}
+.sound[aria-pressed=true]{border-color:var(--peri);color:var(--peri2)}
+
+/* hero */
+.hero{max-width:1240px;margin:0 auto;padding:44px 28px 8px;display:grid;grid-template-columns:1.4fr 1fr;gap:40px;align-items:end}
+.hero h1{font-size:clamp(34px,4.6vw,58px);line-height:1.03;letter-spacing:-.03em;margin:0;font-weight:800}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--peri2),#5EC8FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.spark{color:var(--peri2);font-weight:700}
+.hero p{color:var(--muted);font-size:18px;margin:16px 0 0;max-width:620px}
+.speed{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--outline);border-radius:var(--r);overflow:hidden}
+.speed div{padding:18px 20px}
+.speed div+div{border-left:1px solid var(--line);background:linear-gradient(160deg,rgba(109,94,245,.22),rgba(109,94,245,.05))}
+.speed .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:10px;background:rgba(255,255,255,.1);color:#C9D0DA}
+.speed div+div .tag{background:var(--peri);color:#fff}
+.speed b{display:block;font-size:40px;line-height:1;font-weight:800;letter-spacing:-.02em}
+.speed span{font-size:14px;color:var(--muted)}
+.speed div:first-child b{color:var(--muted)}
+
+/* story strip */
+.strip{max-width:1240px;margin:28px auto 0;padding:0 28px}
+.strip h2,.steph{font-size:15px;color:var(--text);margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:10px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--peri);color:#fff;display:inline-grid;place-items:center;font-size:13px;font-weight:800}
+.moments{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;list-style:none;margin:0;padding:0}
+.moment{all:unset;box-sizing:border-box;cursor:pointer;display:block;border:1px solid var(--outline);border-radius:14px;overflow:hidden;background:var(--bg2);transition:border-color .15s,transform .15s;width:100%}
+.moment:hover{transform:translateY(-2px)}
+.moment[aria-current=true]{border-color:var(--peri);box-shadow:0 0 0 1px var(--peri)}
+.moment .art{position:relative;aspect-ratio:16/8;overflow:hidden;background:#222}
+.moment .art svg,.moment .art img:not(.who){width:100%;height:100%;object-fit:cover;display:block}
+.moment .who{position:absolute;left:8px;bottom:8px;width:34px;height:34px;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.moment .day{position:absolute;right:8px;top:8px;background:rgba(16,19,24,.8);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+.moment .cap{padding:10px 12px 12px;font-size:13.5px;line-height:1.35}
+.moment .cap b{display:block;font-size:14px}
+.moment .cap span{color:var(--muted)}
+
+/* stage */
+.stagewrap{max-width:1240px;margin:28px auto 56px;padding:0 28px}
+.pickers{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;margin-bottom:14px}
+.roles,.devices{display:flex;gap:8px;flex-wrap:wrap}
+.role{display:flex;align-items:center;gap:10px;border:1px solid var(--outline);background:var(--bg2);border-radius:999px;padding:5px 14px 5px 5px}
+.role img{width:32px;height:32px;border-radius:50%}
+.role b{font-size:14px;display:block;line-height:1.1}
+.role small{font-size:12px;color:var(--muted)}
+.role[aria-pressed=true]{border-color:var(--peri);background:rgba(109,94,245,.14)}
+.devices .label,.roles .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:600;align-self:center;margin-right:2px}
+.dev{border:1px solid var(--outline);background:var(--bg2);border-radius:999px;padding:8px 14px;font-size:14px;display:flex;gap:7px;align-items:center}
+.dev svg{width:16px;height:16px}
+.dev[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.stage{position:relative;border:1px solid var(--outline);border-radius:22px;overflow:hidden;height:760px;background:#0C0F13}
+.scene{position:absolute;inset:0}
+.scene svg,.scene img{width:100%;height:100%;display:block;object-fit:cover}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,15,19,.05) 0%,rgba(12,15,19,.0) 40%,rgba(12,15,19,.55) 100%)}
+.caption{display:flex;gap:16px;align-items:center;background:linear-gradient(90deg,rgba(109,94,245,.22),rgba(109,94,245,.06) 60%),#171B22;border:1px solid var(--outline);border-bottom:0;border-radius:22px 22px 0 0;padding:16px 22px;min-height:92px;position:relative}
+.caption::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.12)}
+#capslot:not(:empty)+.stage{border-top-left-radius:0;border-top-right-radius:0;border-top:0}
+.caption .ctext{flex:1;min-width:0}
+.caption .capnav{flex:none;margin:0 0 0 12px}
+.caption img{width:52px;height:52px;box-shadow:0 0 0 2px var(--peri);border-radius:50%;flex:none}
+.caption b{display:block;font-size:17px}
+.caption span{font-size:15px;color:#D5DBE4}
+.caption .when{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);margin-bottom:3px}
+
+/* ---------- product UI: shared ---------- */
+.ui{font-family:Inter,system-ui,sans-serif;color:var(--ui-ink)}
+.peri-mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--peri),#5EC8FF);display:grid;place-items:center;flex:none}
+.peri-mark svg{width:16px;height:16px}
+.msgs{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:flex-end;animation:rise .3s ease-out both}
+.row.me{flex-direction:row-reverse}
+.row .av{width:26px;height:26px;border-radius:50%;flex:none}
+.bub{max-width:82%;padding:9px 12px;border-radius:16px;font-size:14px;line-height:1.4}
+.row.peri .bub{background:var(--ui-bg);border-bottom-left-radius:5px}
+.row.me .bub{background:var(--peri);color:#fff;border-bottom-right-radius:5px}
+.bub .voice{display:block;font-size:11px;opacity:.75;margin-bottom:2px}
+.ucard{background:#fff;border:1px solid var(--ui-line);border-radius:14px;padding:12px;margin-left:34px;animation:rise .3s ease-out both;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.ucard h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ui-mid)}
+.ucard .big{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.stockrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--ui-line);font-size:14px}
+.stockrow:first-of-type{border-top:0}
+.stockrow small{color:var(--ui-mid)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px}
+.pill.red{background:#FDECE8;color:#B5321B}.pill.green{background:#E3F6EC;color:#16784E}.pill.amber{background:#FFF3DC;color:#946200}.pill.peri{background:var(--peri-pale);color:#4B3FD1}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.b{border:1px solid var(--peri);background:var(--peri);color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.b:hover{filter:brightness(1.07)}
+.b.ghost{background:#fff;color:var(--peri)}
+.b.warn{background:var(--red);border-color:var(--red)}
+.b:disabled{opacity:.45;cursor:default;filter:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--ui-line);background:#fff;color:var(--ui-ink);border-radius:999px;padding:6px 11px;font-size:13px}
+.chip:hover{border-color:var(--peri);color:var(--peri)}
+.composer{display:flex;gap:8px;align-items:center}
+.composer input{flex:1;min-width:0;border:1px solid var(--ui-line);border-radius:999px;padding:10px 14px;font:inherit;font-size:14px;background:#fff;color:var(--ui-ink)}
+.iconbtn{width:40px;height:40px;border-radius:50%;border:none;background:var(--peri);color:#fff;display:grid;place-items:center;flex:none}
+.iconbtn svg{width:18px;height:18px}
+.iconbtn.mic{background:var(--ui-bg);color:var(--ui-ink)}
+.iconbtn.mic.on{background:var(--red);color:#fff;animation:pulse 1.2s infinite}
+.mini-av{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.mini-av img{width:30px;height:30px;border-radius:50%}
+.progress{height:6px;border-radius:3px;background:var(--ui-line);overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;width:0;background:var(--peri);transition:width 1.2s ease}
+.plan li{margin:4px 0;font-size:14px}
+.plan{padding-left:18px;margin:6px 0 0}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--ui-line);font-size:14px}
+.switch{width:38px;height:22px;border-radius:999px;background:var(--peri);position:relative;border:none;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:19px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch[aria-checked=false]{background:#C9CED7}.switch[aria-checked=false]::after{left:3px}
+.vignette{border-radius:12px;overflow:hidden;margin-left:34px;border:1px solid var(--ui-line);animation:rise .3s ease-out both;position:relative}
+.vignette svg,.vignette img{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover}
+.vignette span{position:absolute;left:8px;bottom:8px;background:rgba(16,19,24,.78);color:#fff;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px}
+
+/* handheld */
+.device{position:absolute;z-index:3}
+.handheld{right:56px;top:60px;width:360px;height:604px;background:#0A0B0E;border-radius:44px;padding:11px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.handheld .screen{height:100%;background:#fff;border-radius:34px;overflow:hidden;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;font-size:12px;font-weight:700;padding:12px 22px 4px;color:var(--ui-ink)}
+.apphead{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid var(--ui-line)}
+.apphead b{font-size:15px;display:block;line-height:1.1}
+.apphead small{font-size:12px;color:var(--ui-mid)}
+.apphead .store{margin-left:auto;font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:3px 7px}
+.chat{flex:1;overflow-y:auto;padding:14px 14px 8px;scroll-behavior:smooth}
+.foot{padding:8px 12px 14px;border-top:1px solid var(--ui-line);display:flex;flex-direction:column;gap:8px}
+
+.tabbar{display:flex;justify-content:space-around;border-top:1px solid var(--ui-line);padding:6px 4px 10px;background:#fff}
+.tabbar button{all:unset;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:#9AA1AC;min-width:52px;cursor:not-allowed}
+.tabbar button i{font-style:normal;font-size:17px;line-height:1.1}
+.tabbar button.on{color:var(--peri);font-weight:700;cursor:default}
+.ktabs{display:flex;gap:6px;margin-bottom:12px}
+.ktabs span{font-size:12.5px;padding:5px 11px;border-radius:999px;background:#fff;border:1px solid var(--ui-line);color:#9AA1AC}
+.ktabs span.on{background:var(--ui-ink);color:#fff;border-color:var(--ui-ink)}
+.rail{display:flex;flex-direction:column;gap:8px;padding:12px 8px;background:#0E1117;border-right:1px solid #222A35}
+.rail span{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:19px;color:#6F7A89}
+.rail span.on{background:linear-gradient(135deg,var(--peri),#5EC8FF);color:#fff}
+.hudbrand{position:absolute;left:12%;top:30px;font-size:13px;font-weight:700;color:#CFC9FF;background:rgba(10,14,20,.55);border-radius:999px;padding:4px 10px}
+.capnav{display:flex;gap:8px;margin-top:8px}
+.capnav button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:600}
+.capnav button:disabled{opacity:.35;cursor:default}
+.capnav .pos{font-size:12px;color:#9AA4B2;align-self:center}
+
+/* ---------- product polish ---------- */
+.ic{width:20px;height:20px;flex:none}
+.ui{font-feature-settings:"tnum" 1,"cv11" 1}
+.status .sicons{display:flex;align-items:center;gap:4px}.status .sicons .ic{width:15px;height:15px}.status .sicons b{font-size:11px}
+.handheld .screen{background:#F6F7F9}
+.apphead{background:#fff}
+.apphead .store{display:inline-flex;align-items:center;gap:5px;letter-spacing:.01em;border-radius:999px;padding:4px 9px}
+.chat{background:#F6F7F9}
+.row.peri .bub{background:#fff;border:1px solid #ECEEF2;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.ucard{border-color:#ECEEF2;border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 6px 18px rgba(16,24,40,.06)}
+.ucard h4{display:flex;align-items:center;gap:6px;font-size:11.5px;letter-spacing:.07em}
+.ucard h4 .ic{width:15px;height:15px;color:var(--peri)}
+.pill{white-space:nowrap;line-height:1.2;flex:none}
+.pill .ic{width:13px;height:13px}
+.foot{background:#fff}
+.tabbar button{gap:3px;font-size:10.5px}
+.tabbar button .ic{width:21px;height:21px}
+.tabbar button.on .ic{stroke-width:2.2}
+.rail span .ic{width:22px;height:22px}
+.chip{background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.b{display:inline-flex;align-items:center;gap:7px;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.b .ic{width:16px;height:16px}
+.stockrow{align-items:center}
+
+.pane{flex:1;display:flex;flex-direction:column;min-height:0}
+.track{flex:1;overflow-y:auto;background:#F6F7F9}
+.track[hidden]{display:none}
+.trhead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--ui-line)}
+.trhead b{font-size:15px;flex:1}
+.trback{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--ui-ink)}
+.trback:hover{background:var(--ui-bg)}
+.trmap{height:180px;overflow:hidden}
+.trmap svg{width:100%;height:100%;display:block}
+.trcard{background:#fff;border-radius:18px 18px 0 0;margin-top:-14px;position:relative;padding:14px 16px 16px;box-shadow:0 -6px 18px rgba(16,24,40,.06)}
+.trwho{display:flex;align-items:center;gap:10px}
+.trwho img{width:40px;height:40px;border-radius:50%}
+.trwho b{display:block;font-size:15px}.trwho small{color:var(--ui-mid);font-size:12px}
+.treta{margin-left:auto;text-align:right}.treta small{display:block;color:var(--ui-mid);font-size:11px}.treta b{font-size:20px;letter-spacing:-.02em;white-space:nowrap}
+.steps{list-style:none;margin:14px 0 10px;padding:0;position:relative}
+.steps li{display:flex;gap:10px;padding:0 0 14px;position:relative}
+.steps li:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:2px;width:2px;background:#E3E6EC}
+.steps li.done:not(:last-child)::before{background:var(--peri)}
+.steps .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#EEF0F4;color:#8A93A3;flex:none}
+.steps .dot .ic{width:15px;height:15px}
+.steps li.done .dot{background:var(--peri);color:#fff}
+.steps li.now .dot{background:#fff;color:var(--peri);box-shadow:0 0 0 2px var(--peri)}
+.steps b{display:block;font-size:13.5px}.steps small{color:var(--ui-mid);font-size:12px}
+.steps li:not(.done):not(.now) b{color:#8A93A3}
+.track .vignette{margin:4px 0 10px}
+.trlink{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;width:100%;padding:10px 0 2px;font-size:13.5px;font-weight:600;color:var(--peri)}
+.trlink .ic{width:16px;height:16px}
+.bub.hasphoto{padding:4px 4px 9px;max-width:78%}
+.bub .photo{border-radius:13px;overflow:hidden;margin-bottom:7px}
+.bub .ptxt{display:block;padding:0 8px}
+.bub .photo img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.bub.hasphoto{padding-left:4px}.row.me .bub.hasphoto{padding-right:4px}
+/* kiosk */
+.kiosk{right:40px;top:130px;width:640px;height:510px;background:#1A1D23;border-radius:22px;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.kiosk::after{content:"";position:absolute;left:50%;bottom:-120px;width:70px;height:120px;transform:translateX(-50%);background:linear-gradient(#2A2E36,#1A1D23)}
+.kiosk .screen{height:100%;background:var(--ui-bg);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:1.25fr 1fr}
+.kpanel{padding:18px;overflow:hidden}
+.kpanel+.kpanel{background:#fff;border-left:1px solid var(--ui-line);display:flex;flex-direction:column}
+.kh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;margin-bottom:12px}
+.ktile{background:#fff;border:1px solid var(--ui-line);border-radius:12px;padding:12px;margin-bottom:10px}
+.ktile .t{font-size:12px;color:var(--ui-mid);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.ktile .v{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.credit{position:relative;overflow:hidden;display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#FFF6DD 0%,#FFE9C7 55%,#FFE0D6 100%);border:1px solid #F3D59A;border-radius:14px;padding:12px 14px}
+.credit .medal{position:relative;flex:none;width:58px;height:58px}
+.credit .medal img{width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 3px #F5B83D,0 0 0 6px #fff6dd}
+.credit .rosette{position:absolute;right:-12px;bottom:-16px;width:30px;filter:drop-shadow(0 2px 3px rgba(150,90,0,.3))}
+.credit .rosette svg{width:30px;height:38px;display:block}
+.ctext2{position:relative;z-index:1}
+.ctext2 .eom{display:inline-block;white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#9A5B00;background:#FFF;border:1px solid #F3D59A;border-radius:999px;padding:3px 9px}
+.ctext2 b{display:block;font-size:20px;letter-spacing:-.02em;margin-top:3px;line-height:1.1}
+.ctext2 small{font-size:12.5px;color:#7A5A2A}
+.voicepad{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.bigmic{width:84px;height:84px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--peri),#5EC8FF);color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(109,94,245,.4)}
+.bigmic svg{width:34px;height:34px}
+.bigmic.on{animation:pulse 1.2s infinite}
+.vcap{font-size:15px;min-height:66px;max-width:250px;color:var(--ui-ink)}
+
+/* truck */
+.truck{left:50%;bottom:40px;transform:translateX(-50%);width:820px;height:400px;background:#0B0D11;border-radius:20px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.truck .screen{height:100%;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:60px 1fr 1fr;background:#12161D;color:#EAF0F7}
+.truck .map svg{width:100%;height:100%;display:block}
+.drive{padding:22px;display:flex;flex-direction:column;gap:14px}
+.drive .say{font-size:22px;line-height:1.3;font-weight:600;min-height:118px}
+.wave{display:flex;gap:4px;align-items:center;height:36px}
+.wave i{width:5px;border-radius:3px;background:linear-gradient(#8F84FF,#5EC8FF);height:8px;transition:height .12s}
+.wave.on i{animation:wv .9s ease-in-out infinite}
+.wave i:nth-child(2n){animation-delay:.12s}.wave i:nth-child(3n){animation-delay:.24s}.wave i:nth-child(5n){animation-delay:.36s}
+.drive .btns .b{font-size:18px;padding:14px 22px}
+.drive .b.ghost{background:transparent;color:#EAF0F7;border-color:#3A4352}
+.eta{display:flex;gap:18px;font-size:14px;color:#AEB8C6}
+.eta b{color:#fff;font-size:20px;display:block}
+
+/* glasses */
+.glasses{inset:0;pointer-events:none}
+.lens{position:absolute;top:50%;transform:translateY(-50%);width:44%;height:74%;border:14px solid #111;border-radius:46% 46% 40% 40%/38% 38% 50% 50%;box-shadow:0 0 0 2000px rgba(0,0,0,.22)}
+.lens.l{left:4%}.lens.r{right:4%}
+.bridge{position:absolute;left:47.5%;width:5%;top:40%;height:12px;background:#111;border-radius:6px}
+.hud{position:absolute;inset:0;z-index:4;pointer-events:none;color:#fff;font-family:Inter,system-ui}
+.hudtop{position:absolute;left:50%;top:26px;transform:translateX(-50%);background:rgba(10,14,20,.6);border:1px solid rgba(143,132,255,.6);border-radius:12px;padding:8px 14px;font-size:14px;text-align:center;backdrop-filter:blur(4px)}
+.hudtop b{display:block;font-size:16px}
+.scanbox{position:absolute;border:2px solid #7CFFB2;border-radius:4px;box-shadow:0 0 12px rgba(124,255,178,.6);opacity:0;transition:opacity .2s}
+.scanbox.on{opacity:1}
+.count{position:absolute;right:13%;top:58%;background:rgba(10,14,20,.7);border:1px solid #7CFFB2;border-radius:12px;padding:8px 14px;font-size:24px;font-weight:800}
+.count small{display:block;font-size:12px;font-weight:600;color:#BDEBD0}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:flash .5s ease-out}
+.glassctl{position:absolute;z-index:5;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(16,19,24,.86);border:1px solid var(--line);border-radius:999px;padding:8px 10px 8px 16px;font-size:14px;color:#DDE3EA}
+.glassctl .b{font-size:14px}
+
+/* roni phone */
+.rphone .route{padding:12px 16px}
+.stop{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--ui-line);font-size:14px}
+.stop .n{width:26px;height:26px;border-radius:50%;background:var(--ui-bg);display:grid;place-items:center;font-size:12px;font-weight:700}
+.stop.urgent .n{background:#FFF3DC;color:#946200}
+.stop small{display:block;color:var(--ui-mid)}
+
+/* desktop */
+.hq-stage .scene img{object-position:100% 30%}
+.desktop{left:24px;top:24px;width:calc(100% - 300px);height:712px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.chrome{height:34px;background:#E9ECF1;display:flex;align-items:center;gap:7px;padding:0 14px;flex:none}
+.chrome i{width:11px;height:11px;border-radius:50%;background:#C9CED7}
+.chrome span{margin-left:14px;background:#fff;border-radius:7px;font-size:12px;color:var(--ui-mid);padding:4px 12px;flex:1;max-width:420px}
+.dapp{flex:1;display:grid;grid-template-columns:58px minmax(0,1fr) 250px;min-height:0}
+.dnav{background:#14171D;padding:12px 9px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.dnav .logo{width:34px;height:34px;border-radius:10px;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;margin-bottom:10px}
+.dnav a{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#7D8796}
+.dnav a.on{background:rgba(255,255,255,.1);color:#fff}
+.dmain{display:flex;flex-direction:column;min-height:0;background:#FAFBFC}
+.hqhead{background:#fff;border-bottom:1px solid var(--ui-line);padding:14px 20px 0}
+.crumb{font-size:12px;color:var(--ui-mid);white-space:pre;margin-bottom:8px}
+.hqtitle{display:flex;align-items:center;gap:12px}
+.hqtitle img{width:42px;height:42px;border-radius:50%}
+.hqtitle h3{margin:0;font-size:19px;letter-spacing:-.015em}
+.hqtitle small{color:var(--ui-mid);font-size:12.5px}
+.hqt{flex:1;min-width:0}.hqmeta{display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap}
+.pill.big{font-size:12.5px;padding:6px 11px}
+.hqbar{margin-top:10px}
+.hqtabs{display:flex;gap:0;min-width:0;overflow-x:auto;scrollbar-width:none}
+.hqtabs button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ui-mid);padding:9px 9px 11px;border-bottom:2px solid transparent;white-space:nowrap}
+.hqtabs button .ic{width:15px;height:15px}
+.hqtabs button.on{color:var(--ui-ink);border-bottom-color:var(--peri)}
+.hqtabs button:hover{color:var(--ui-ink)}
+.hqcta{flex:none;align-self:center}.hqcta .b{white-space:nowrap}
+.hqbody{flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:14px}
+.hqsec{background:#fff;border:1px solid #ECEEF2;border-radius:14px;padding:14px 16px}
+.hqsec h5{margin:0 0 10px;display:flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ui-mid)}
+.hqsec h5 .ic{width:15px;height:15px;color:var(--peri)}
+.peritip{display:flex;gap:10px;background:linear-gradient(135deg,#F1EFFF,#EAF6FF);border:1px solid #DCD8FF;border-radius:14px;padding:12px 14px}
+.peritip b{font-size:13.5px}.peritip p{margin:2px 0 0;font-size:13.5px;color:#3B4150}
+.does{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.does li{display:flex;gap:10px;font-size:13.5px;color:#3B4150}
+.does li .ic{width:18px;height:18px;color:var(--peri);margin-top:1px}
+.does b{color:var(--ui-ink)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.metric{background:var(--ui-bg);border-radius:12px;padding:12px}
+.metric b{font-size:24px;font-weight:800;display:block;letter-spacing:-.02em}
+.metric span{font-size:13px;color:var(--ui-ink);display:block}
+.metric small{font-size:11.5px;color:var(--ui-mid)}
+.timeline{display:grid;grid-template-columns:repeat(5,1fr);font-size:12px;color:var(--ui-mid)}
+.timeline div{border-top:3px solid var(--peri);padding:7px 6px 0 0;position:relative}
+.timeline div::before{content:"";position:absolute;left:0;top:-6px;width:9px;height:9px;border-radius:50%;background:var(--peri)}
+.timeline div:last-child{border-top-style:dashed}
+.timeline b{display:block;color:var(--ui-ink);font-size:12.5px}
+.hqnext{font-size:13px;color:var(--ui-mid);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hqnext button{all:unset;cursor:pointer;color:var(--peri);font-weight:600;padding:3px 9px;border-radius:999px;background:#F1EFFF}
+.pilothead{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #ECEEF2;border-radius:14px;padding:12px 16px}
+.pilothead b{display:block;font-size:16px}.pilothead small{color:var(--ui-mid);font-size:12.5px}
+.ptable{width:100%;border-collapse:collapse;font-size:13px}
+.ptable th{text-align:left;font-size:11.5px;color:var(--ui-mid);font-weight:600;padding:0 8px 8px 0;border-bottom:1px solid var(--ui-line)}
+.ptable td{padding:9px 8px 9px 0;border-bottom:1px solid #F1F2F5;vertical-align:top}
+.ptable td.ok{color:#16784E}.ptable td.warn{color:#946200}
+.ptable tfoot td{color:var(--ui-mid);border-bottom:0;font-size:12.5px}
+.criteria,.pols,.agents{display:grid;gap:8px}
+.crit{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;font-size:13px}
+.crit b{font-size:12.5px;color:#16784E;white-space:nowrap}
+.dot.ok{width:22px;height:22px;border-radius:50%;background:#E3F6EC;color:#16784E;display:grid;place-items:center}
+.dot.ok .ic{width:13px;height:13px;stroke-width:2.4}
+.learn{margin:0;font-size:13.5px;color:#3B4150}
+.pol{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #F1F2F5}
+.pol:first-child{border-top:0;padding-top:0}
+.pol b{font-size:13.5px;display:block}.pol small{font-size:12.5px;color:var(--ui-mid)}
+.pol code{font:600 11px/1 ui-monospace,Menlo,monospace;background:var(--ui-bg);border:1px solid var(--ui-line);border-radius:5px;padding:2px 5px;margin-right:7px;color:#4B3FD1}
+.agents{grid-template-columns:1fr 1fr}
+.agent{display:flex;gap:9px;background:var(--ui-bg);border-radius:12px;padding:10px}
+.agent .aic{width:30px;height:30px;border-radius:9px;background:#fff;border:1px solid var(--ui-line);display:grid;place-items:center;color:var(--peri);flex:none}
+.agent .aic .ic{width:16px;height:16px}
+.agent b{font-size:13px;display:block}.agent small{font-size:12px;color:var(--ui-mid);line-height:1.35;display:block}
+.people{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.person{display:flex;gap:8px;align-items:center;font-size:13px}
+.person img,.person .initial{width:34px;height:34px;border-radius:50%;flex:none}
+.person .initial{background:#2F3A4A;color:#fff;display:grid;place-items:center;font-weight:700}
+.person b{display:block;font-size:13px}.person small{font-size:11.5px;color:var(--ui-mid)}
+.person.you{background:#F1EFFF;border-radius:10px;padding:6px}
+.guards{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.guards li{display:flex;gap:10px;font-size:13.5px;color:#3B4150}
+.guards .ic{width:17px;height:17px;color:var(--peri)}
+.tracenote{margin:0;font-size:13px;color:var(--ui-mid)}
+.trace{list-style:none;margin:0;padding:0;background:#fff;border:1px solid #ECEEF2;border-radius:14px;padding:6px 14px}
+.trace li{display:flex;gap:10px;padding:9px 0;border-top:1px solid #F1F2F5;font-size:13px;position:relative}
+.trace li:first-child{border-top:0}
+.trace .tic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--ui-bg);color:var(--ui-mid)}
+.trace .tic .ic{width:14px;height:14px}
+.trace li.t-agent .tic{background:#F1EFFF;color:var(--peri)}
+.trace li.t-peri .tic{background:linear-gradient(135deg,var(--peri),#5EC8FF);color:#fff}
+.trace li.t-person .tic{background:#FFF3DC;color:#946200}
+.tmeta{display:flex;gap:8px;align-items:baseline}
+.tmeta b{font-size:13px}.tmeta small{font-size:11.5px;color:var(--ui-mid)}
+.trace span{color:#3B4150}
+.rollcard{background:#fff;border:1px solid #ECEEF2;border-radius:14px;padding:14px 16px}
+.rollhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.rollhead small{color:var(--ui-mid);font-size:12px}
+.waves{display:grid;gap:8px}
+.wv{border:1px solid var(--ui-line);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.wv .top2{display:flex;justify-content:space-between;align-items:center}
+.wv.paused .progress i{background:var(--red)}
+.wv.rolled .progress i{background:#9AA4B2}
+.alert{margin-top:12px;border:1px solid #F6C9BE;background:#FDF1EE;border-radius:12px;padding:12px;font-size:13.5px}
+.alert.ok{background:#EEF9F3;border-color:#BFE8D2}
+.alhead{display:flex;align-items:center;gap:7px}.alhead .ic{width:17px;height:17px;color:#B5321B}.alert.ok .alhead .ic{color:#16784E}
+.alert p{margin:4px 0 0;color:#3B4150}
+.dside{border-left:1px solid var(--ui-line);display:flex;flex-direction:column;min-height:0;background:#fff}
+.dside .apphead{border-bottom:1px solid var(--ui-line)}
+.dside .chat{background:#F6F7F9}
+.sheet{position:absolute;inset:34px 0 0 0;background:rgba(16,19,24,.45);display:grid;place-items:center;z-index:5;backdrop-filter:blur(2px)}
+.sheet[hidden]{display:none}
+.sheetbox{width:min(520px,92%);background:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:rise .2s ease-out both}
+.sheetbox h4{margin:0;font-size:20px;letter-spacing:-.015em}
+.sheetsub{margin:4px 0 14px;color:var(--ui-mid);font-size:14px}
+.srows{display:grid;gap:2px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden}
+.srow{display:grid;grid-template-columns:22px 110px 1fr;gap:10px;align-items:start;padding:10px 12px;font-size:13.5px;background:#fff}
+.srow+.srow{border-top:1px solid #F1F2F5}
+.srow .ic{width:18px;height:18px;color:var(--peri)}
+.srow span{color:#3B4150}
+.ackrow{display:flex;gap:10px;align-items:center;margin:16px 0 4px;font-size:14px;cursor:pointer}
+.ackrow input{width:18px;height:18px;accent-color:var(--peri)}
+.btns.end{justify-content:flex-end}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(228,71,43,.45)}50%{box-shadow:0 0 0 10px rgba(228,71,43,0)}}
+@keyframes wv{0%,100%{height:8px}50%{height:34px}}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+
+/* responsive */
+@media (max-width:1100px){
+  .hero{grid-template-columns:1fr}
+  .moments{grid-template-columns:repeat(5,minmax(210px,1fr));overflow-x:auto;padding-bottom:6px}
+  .kiosk{width:560px}
+  .desktop{width:calc(100% - 240px)}.hq-stage .dapp{grid-template-columns:minmax(0,1fr) 230px}.hq-stage .dnav{display:none}
+}
+@media (max-width:1000px) and (min-width:761px){
+.hq-stage{height:auto;display:flex;flex-direction:column}
+.hq-stage .scene{position:relative;height:340px}
+.hq-stage .desktop{position:relative;left:auto;top:auto;width:calc(100% - 32px);margin:-24px auto 16px;height:680px}
+}
+@media (max-width:760px){
+  .top{padding:12px 16px}.top .right .hide-sm{display:none}
+  .hero,.strip,.stagewrap{padding-left:16px;padding-right:16px}
+  .stage{min-height:0;height:auto;display:flex;flex-direction:column}
+  .scene{position:relative;height:200px}
+  .caption{flex-wrap:wrap;align-items:flex-start}.caption .capnav{margin:4px 0 0 58px;width:100%}
+  .device{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;margin:0 auto 16px}
+  .handheld{width:min(360px,calc(100% - 24px));height:600px}
+  .kiosk,.truck{width:calc(100% - 24px);height:auto}.kiosk::after{display:none}
+  .kiosk .screen,.truck .screen{grid-template-columns:1fr}
+  .truck .map{height:200px}
+  .desktop{width:calc(100% - 24px);height:auto}
+  .dapp{grid-template-columns:minmax(0,1fr)}.dnav{display:none}.dmain{height:600px}.desktop{height:auto!important}.hqt{flex-basis:calc(100% - 56px)}.hqcta{width:100%;margin-top:8px}.hqcta .b{width:100%;justify-content:center}.hqtitle{flex-wrap:wrap}.agents,.people{grid-template-columns:1fr}.dside{border-left:0;border-top:1px solid var(--ui-line);height:420px}.sheet{position:fixed;inset:0}
+  .glasses-stage .scene{height:420px}
+  .metrics{grid-template-columns:1fr 1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="logo-mark.svg" alt="">
+  <div class="brand"><span class="spark">✦</span> Peri <span>· AI agent built on Cleis</span></div>
+  <div class="right">
+    <button class="sound" id="sound" aria-pressed="false">🔈 Voice off</button>
+    <span class="hide-sm">A working prototype by</span><a href="https://shirakates.com">Shira Kates</a>
+  </div>
+</header>
+
+<main>
+<section class="hero" aria-labelledby="h">
+  <div>
+    <h1 id="h">A MegaStore worker's process fix reaches <em>40 stores in 6 days</em></h1>
+    <p><span class="spark" aria-hidden="true">✦</span> Peri is an AI agent for frontline work. It works across handheld, store kiosk, in-vehicle, AR glasses and desktop – using chat, voice and UI. Try it below.</p>
+  </div>
+  <div class="speed" aria-label="How long it takes to improve how stores work">
+    <div><span class="tag">Before</span><b>~1 year</b><span>HQ spots a pattern, hires consultants, tests, then rolls out</span></div>
+    <div><span class="tag">✦ With Peri AI</span><b>6 days</b><span>A worker's fix, approved, piloted and shared to 40 stores</span></div>
+  </div>
+</section>
+
+<section class="strip" aria-labelledby="sh">
+  <h2 id="sh"><span class="num">1</span> Pick a moment from six days at MegaStore</h2>
+  <ul class="moments" id="moments"></ul>
+</section>
+
+<section class="stagewrap" aria-label="Interactive demo">
+  <h2 class="steph"><span class="num">2</span> Try it as each person, on their device</h2>
+  <div class="pickers">
+    <div class="roles" id="roles" role="group" aria-label="Choose a person"><span class="label">Person</span></div>
+    <div class="devices" id="devices" role="group" aria-label="Choose a device"><span class="label">Device</span></div>
+  </div>
+  <div id="capslot" aria-live="polite"></div>
+  <div class="stage" id="stage"></div>
+</section>
+</main>
+
+<script src="scenes.js"></script>
+<script>
+(() => {
+"use strict";
+const API = window.PERI_API || "/api/agent";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k === "html") n.innerHTML = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? "" : v);
+  }
+  kids.flat().forEach(k => k != null && n.append(k));
+  return n;
+};
+const wait = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 80) : ms));
+const ICON = {
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
+  kiosk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="12" rx="2"/><path d="M12 15v6M8 21h8"/></svg>',
+  truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h11v9H2zM13 9h5l3 3v3h-8z"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+  glasses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="14" r="4"/><circle cx="18" cy="14" r="4"/><path d="M10 14h4M2 12l2-5M22 12l-2-5"/></svg>',
+  desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8z"/></svg>'
+};
+const IP = {
+home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+tasks: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 2.5 2.5L16 9"/>',
+box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+route: '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
+doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+nav: '<path d="m3 11 18-8-8 18-2-8z"/>',
+music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+flask: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/>',
+trace: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6h4a4 4 0 0 1 4 4v0M8 18h4a4 4 0 0 0 4-4v0"/>',
+store: '<path d="M4 9h16l-1-5H5z"/><path d="M5 9v11h14V9M9 20v-6h6v6"/>',
+truck: '<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
+clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+back: '<path d="m15 18-6-6 6-6"/>',
+chev: '<path d="m9 18 6-6-6-6"/>',
+alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/>',
+users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3.2 4 1.8 4.7 4.5"/>',
+chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+waves: '<path d="M2 8c3-3 5 3 8 0s5 3 8 0 3-1 4 0M2 15c3-3 5 3 8 0s5 3 8 0 3-1 4 0"/>',
+camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+signal: '<path d="M4 18v-2M9 18v-5M14 18v-8M19 18V6"/>',
+battery: '<rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 11v2"/><rect x="4" y="9" width="11" height="6" rx="1" fill="currentColor" stroke="none"/>',
+grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+};
+const I = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[n] || ""}</svg>`;
+const statusBar = time => h("div", { class: "status" }, h("span", { text: time }), h("span", { class: "sicons", html: I("signal") + "<b>5G</b>" + I("battery") }));
+const AV = { lee: "img/lee.png", roni: "img/roni.png", shakira: "img/shakira.png", malcolm: "img/malcolm.png" };
+const slice = svg => svg.replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ');
+const periMark = () => h("div", { class: "peri-mark", "aria-hidden": "true", html: ICON.spark });
+
+// ---------- shared story state ----------
+const S = { transfer: "none", fix: "none", rerouted: false, loaded: false, delivered: false, rollout: "none" };
+const listeners = new Set();
+const set = patch => { Object.assign(S, patch); listeners.forEach(f => f()); };
+
+// ---------- voice ----------
+let soundOn = false;
+const soundBtn = $("#sound");
+soundBtn.addEventListener("click", () => { soundOn = !soundOn; soundBtn.setAttribute("aria-pressed", soundOn); soundBtn.textContent = soundOn ? "🔊 Voice on" : "🔈 Voice off"; if (!soundOn) speechSynthesis?.cancel(); });
+function speak(text, waveEl) {
+  if (waveEl) waveEl.classList.add("on");
+  const done = () => waveEl && waveEl.classList.remove("on");
+  if (!soundOn || !("speechSynthesis" in window)) { setTimeout(done, Math.min(4000, 60 * text.length)); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[·•]/g, ","));
+  u.rate = 1.02; u.onend = done; u.onerror = done;
+  speechSynthesis.speak(u);
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micMsg = err => !SR ? "Voice input needs Chrome or Safari. Type instead." : (err === "not-allowed" || err === "service-not-allowed") ? "Mic blocked here. Allow it in your browser, or type." : "Didn't catch that. Tap the mic and try again.";
+function listen(btn, onText) {
+  if (!SR) { onText(null); return; }
+  const r = new SR(); r.lang = "en-US"; r.interimResults = false; r.maxAlternatives = 1;
+  btn.classList.add("on"); btn.setAttribute("aria-label", "Listening");
+  let got = false;
+  r.onresult = e => { got = true; onText(e.results[0][0].transcript); };
+  r.onerror = e => { got = true; onText(null, e.error); };
+  r.onend = () => { btn.classList.remove("on"); btn.setAttribute("aria-label", "Talk to Peri"); if (!got) onText(null, "no-speech"); };
+  try { r.start(); } catch { btn.classList.remove("on"); onText(null); }
+}
+
+// ---------- optional live model ----------
+async function live(question, context) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "peri", question, step: context.title, context: context.text }), signal: ctl.signal });
+    clearTimeout(t); if (!r.ok) return null; const j = await r.json(); return j.text || null;
+  } catch { return null; }
+}
+
+// ---------- chat kit ----------
+function chatKit(container, who) {
+  const scroll = () => { container.scrollTop = container.scrollHeight; };
+  return {
+    peri(text, opts = {}) { if (soundOn) speak(text, null); const b = h("div", { class: "bub" }); if (opts.voice) b.append(h("span", { class: "voice", text: "🔊 Peri said" })); b.append(text); container.append(h("div", { class: "row peri" }, periMark(), b)); scroll(); },
+    me(text, opts = {}) { const b = h("div", { class: "bub" + (opts.photo ? " hasphoto" : "") }); if (opts.photo) b.append(h("div", { class: "photo", html: opts.photo })); if (opts.voice) b.append(h("span", { class: "voice", text: "🎙 You said" })); b.append(opts.photo ? h("span", { class: "ptxt", text }) : text); container.append(h("div", { class: "row me" }, h("img", { class: "av", src: AV[who], alt: "" }), b)); scroll(); },
+    card(node) { container.append(node); scroll(); return node; },
+    async typing(ms = 650) { const t = h("div", { class: "row peri" }, periMark(), h("div", { class: "bub", text: "…" })); container.append(t); scroll(); await wait(ms); t.remove(); },
+    scroll
+  };
+}
+function composer({ placeholder, onSend, chips = [] }) {
+  const input = h("input", { placeholder, "aria-label": placeholder, maxlength: 240 });
+  const mic = h("button", { class: "iconbtn mic", type: "button", "aria-label": "Talk to Peri", html: ICON.mic });
+  const send = h("button", { class: "iconbtn", type: "submit", "aria-label": "Send", html: ICON.send });
+  const form = h("form", { class: "composer" }, mic, input, send);
+  form.addEventListener("submit", e => { e.preventDefault(); const v = input.value.trim(); if (v) { input.value = ""; onSend(v, false); } });
+  mic.addEventListener("click", () => listen(mic, (t, err) => { if (t) onSend(t, true); else { input.value = ""; input.placeholder = micMsg(err); } }));
+  const chipRow = h("div", { class: "chips" }, chips.map(c => h("button", { class: "chip", type: "button", text: c, onclick: () => onSend(c, false) })));
+  return { form, chipRow, setChips(list) { chipRow.innerHTML = ""; list.forEach(c => chipRow.append(h("button", { class: "chip", type: "button", text: c, onclick: () => onSend(c, false) }))); } };
+}
+const tabbar = (items, on) => h("nav", { class: "tabbar", "aria-label": "App sections" }, items.map(([ic, label]) => h("button", { type: "button", class: label === on ? "on" : "", "aria-disabled": label === on ? null : "true", "aria-current": label === on ? "page" : null, title: label === on ? null : "Not part of this demo", html: `${I(ic)}<span>${label}</span>` })));
+const vignette = (svg, label) => h("div", { class: "vignette", html: svg + (label ? `<span>${label}</span>` : "") });
+
+// ================= VIEWS =================
+const VIEWS = {};
+
+// ---- Lee · handheld ----
+VIEWS["lee-handheld"] = {
+  role: "lee", device: "handheld", when: "Day 1 · 9:12 AM",
+  scene: () => SCENES.aisle({ empty: S.transfer !== "delivered" }),
+  caption: "A boil-water notice hits Store 214's neighborhood. The water aisle is empty and customers are waiting. Lee asks Peri.",
+  mount(stage) {
+    const chatEl = h("div", { class: "chat", role: "log", "aria-live": "polite", "aria-label": "Conversation with Peri" });
+    const c = chatKit(chatEl, "lee");
+    const comp = composer({ placeholder: "Ask Peri, or tap the mic", onSend: (t, v) => handle(t, v) });
+    const trackEl = h("div", { class: "track", hidden: true });
+    const dev = h("div", { class: "device handheld ui" }, h("div", { class: "screen" },
+      statusBar("9:12"),
+      h("div", { class: "apphead" }, periMark(), h("div", {}, h("b", { text: "Peri" }), h("small", { text: "Lee · Aisle 12" })), h("span", { class: "store", text: "MegaStore 214" })),
+      h("div", { class: "pane" }, chatEl, h("div", { class: "foot" }, comp.chipRow, comp.form)), trackEl, tabbar([["home", "Home"], ["tasks", "Tasks"], ["spark", "Peri"], ["box", "Stock"], ["user", "Me"]], "Peri")));
+    stage.append(dev);
+    const pane = $(".pane", dev);
+    function showTrack() {
+      pane.style.display = "none"; trackEl.hidden = false; renderTrack();
+    }
+    function hideTrack() { trackEl.hidden = true; pane.style.display = ""; c.scroll(); }
+    function renderTrack() {
+      const d = 1 + (S.rerouted ? 1 : 0) + (S.loaded ? 1 : 0) + (S.delivered ? 1 : 0);
+      const pts = [[36, 126], [120, 100], [190, 66], [262, 34]];
+      const truck = d >= 4 ? pts[3] : d === 3 ? [214, 54] : d === 2 ? [86, 111] : pts[0];
+      const st = d;
+      const steps = [
+        ["Requested by you", "9:14 AM · 20 cases from Carlsbad", "check"],
+        ["Roni added it to his route", S.rerouted ? "11:42 AM · said yes by voice" : "Waiting for Roni to accept", "route"],
+        ["Picked up at Carlsbad, dock B", S.loaded ? "12:15 PM · 20 of 20 scanned by his glasses" : "About 12:15 PM", "box"],
+        ["Delivered to Store 214", S.delivered ? "1:36 PM · photo proof saved" : "About 1:40 PM", "store"]
+      ];
+      trackEl.innerHTML = "";
+      trackEl.append(
+        h("div", { class: "trhead" }, h("button", { class: "trback", type: "button", "aria-label": "Back to Peri", html: I("back") , onclick: hideTrack }), h("b", { text: "Water delivery" }), h("span", { class: "pill " + (S.delivered ? "green" : "peri"), html: (S.delivered ? I("check") + "Delivered" : I("truck") + "On the way") })),
+        h("div", { class: "trmap", html: `<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-label="Map of the delivery route">
+          <rect width="300" height="200" fill="#E9EEF3"/>
+          <path d="M0 0h70v200H0z" fill="#CFE3F1"/><path d="M60 0c14 40 2 80 12 120s-6 60 0 80" stroke="#BCD6EA" stroke-width="10" fill="none"/>
+          ${[30, 80, 130, 175].map(y => `<path d="M70 ${y} H300" stroke="#fff" stroke-width="6"/>`).join("")}
+          ${[110, 170, 230, 280].map(x => `<path d="M${x} 0 V200" stroke="#fff" stroke-width="6"/>`).join("")}
+          <path d="M150 0 C 140 70 175 120 120 200" stroke="#F6DFA6" stroke-width="9" fill="none"/>
+          <polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="#C9CEF9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="${[pts[0], ...pts.slice(1).filter((p, i) => d >= 3 ? i < 1 : false), ...(d >= 4 ? pts.slice(2) : []), truck].map(p => p.join(",")).join(" ")}" fill="none" stroke="#6D5EF5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <g transform="translate(120 100)"><circle r="9" fill="#fff" stroke="#2FB37A" stroke-width="3"/></g><text x="120" y="124" font-family="Inter" font-size="10" font-weight="700" fill="#1B1F27" text-anchor="middle">Carlsbad</text>
+          <g transform="translate(262 34)"><circle r="11" fill="#E4472B"/><path d="M-5 -1h10l-1-4h-8zM-4 -1v6h8v-6" stroke="#fff" stroke-width="1.6" fill="none"/></g><text x="262" y="60" font-family="Inter" font-size="10" font-weight="700" fill="#1B1F27" text-anchor="middle">Store 214</text>
+          <g transform="translate(${truck.join(" ")})"><circle r="15" fill="#6D5EF5" opacity=".18"/><circle r="10" fill="#6D5EF5"/><path d="M-5 -3h6v5h-6zM1 -1h2.5l1.5 1.5V2H1" stroke="#fff" stroke-width="1.3" fill="none"/></g>
+        </svg>` }),
+        h("div", { class: "trcard" },
+          h("div", { class: "trwho" }, h("img", { src: AV.roni, alt: "" }), h("div", {}, h("b", { text: "Roni" }), h("small", { text: "MegaStore delivery" })), h("div", { class: "treta" }, h("small", { text: S.delivered ? "Delivered" : "Arrives" }), h("b", { text: S.delivered ? "1:36 PM" : "1:40 PM" }))),
+          h("ol", { class: "steps" }, steps.map(([t, desc, ic], i) => h("li", { class: i < d ? "done" : i === d ? "now" : "" }, h("span", { class: "dot", html: i < d ? I("check") : I(ic) }), h("div", {}, h("b", { text: t }), h("small", { text: desc }))))),
+          S.delivered ? vignette(SCENES.backdoor(), "Photo from Roni's glasses · 1:36 PM") : null,
+          h("button", { class: "trlink", type: "button", html: "See it from Roni's side " + I("chev"), onclick: () => go(S.delivered ? "roni-phone" : S.loaded ? "roni-glasses" : S.rerouted ? "roni-glasses" : "roni-truck") }))
+      );
+    }
+
+    const stockCard = () => h("div", { class: "ucard" },
+      h("h4", { text: "Bottled water · 24-pack" }),
+      h("div", { class: "stockrow" }, h("span", {}, "Shelf and back room"), h("span", { class: "pill red", text: "0 left" })),
+      h("div", { class: "stockrow" }, h("span", {}, "Carlsbad ", h("small", { text: "· 4 mi · not under the notice" })), h("span", { class: "pill green", text: "60 cases" })),
+      h("div", { class: "stockrow" }, h("span", {}, "Oceanside ", h("small", { text: "· 9 mi" })), h("span", { class: "pill green", text: "22 cases" })),
+      h("div", { class: "btns" }, h("button", { class: "b", type: "button", text: "Send 20 from Carlsbad", onclick: e => { e.target.disabled = true; doTransfer(false); } })));
+    const transferCard = () => {
+      const bar = h("i"); const card = h("div", { class: "ucard" },
+        h("h4", { text: "Transfer · 20 cases" }),
+        h("div", { class: "mini-av" }, h("img", { src: AV.roni, alt: "" }), h("div", {}, h("b", { text: "Roni is picking them up" }), h("div", { style: "color:var(--ui-mid);font-size:13px", text: "Arrives about 1:40 PM" }))),
+        h("div", { class: "progress" }, bar),
+        h("div", { class: "btns" }, h("button", { class: "b ghost", type: "button", html: I("pin") + "Follow the delivery", onclick: () => showTrack() })));
+      setTimeout(() => bar.style.width = S.delivered ? "100%" : "35%", 60);
+      return card;
+    };
+    const fixCard = () => {
+      const lim = h("button", { class: "switch", role: "switch", "aria-checked": "true", "aria-label": "Limit 4 per customer", onclick: e => e.currentTarget.setAttribute("aria-checked", e.currentTarget.getAttribute("aria-checked") !== "true") });
+      const card = h("div", { class: "ucard" },
+        h("h4", { text: "Suggested fix" }),
+        h("div", { style: "font-weight:700;font-size:15px", text: "Keep water stocked during emergencies" }),
+        h("ul", { class: "plan" }, h("li", { text: "Move water from nearby stores before our shelf runs out" }), h("li", { text: "Tomás approves before it starts" })),
+        h("div", { class: "toggle" }, h("span", { text: "Limit 4 per customer" }), lim),
+        h("div", { class: "btns" },
+          h("button", { class: "b", type: "button", text: "Send to Tomás", onclick: async e => { card.querySelectorAll("button").forEach(b => b.disabled = true); await sendFix(); } }),
+          h("button", { class: "b ghost", type: "button", text: "Not now", onclick: async e => { card.querySelectorAll(".btns button").forEach(b => b.disabled = true); c.me("Not now"); await c.typing(); c.peri("No problem. I'll keep watching, and you can ask me anytime."); } })));
+      return card;
+    };
+    async function doTransfer(voice) {
+      if (S.transfer !== "none") { await c.typing(); c.peri("Already on it. Roni is bringing 20 cases from Carlsbad."); c.card(transferCard()); return; }
+      c.me("Send 20 from Carlsbad", { voice });
+      set({ transfer: "enroute" });
+      await c.typing();
+      c.peri("Done. Roni's adding Carlsbad to his route.");
+      c.card(transferCard());
+      await wait(1400);
+      offerFix();
+    }
+    async function offerFix() {
+      if (S.fix !== "none") return;
+      set({ fix: "offered" });
+      await c.typing(900);
+      c.peri("This is the third time this week we've run out of water here, and Vista and Oceanside are short too. Want me to set up a fix so the shelf stays stocked? If it works, you get the credit.");
+      c.card(fixCard());
+      comp.setChips(["Where's my water?", "What can you do?"]);
+    }
+    async function sendFix() {
+      c.me("Send to Tomás");
+      set({ fix: "sent" });
+      await c.typing();
+      c.peri("Sent to Tomás, your store manager. I checked it against store policy first: it never empties another store, and prices stay the same.");
+      await wait(1600); await c.typing(900);
+      set({ fix: "piloting" });
+      c.card(h("div", { class: "ucard" }, h("h4", { text: "Update from Tomás" }), h("div", {}, h("span", { class: "pill green", text: "Approved" }), " Piloting at Store 214, Vista and Oceanside."), h("div", { class: "btns" }, h("button", { class: "b ghost", type: "button", text: "See what HQ sees →", onclick: () => go("shakira-desktop") }))));
+    }
+    async function handle(t, voice) {
+      const q = t.toLowerCase();
+      if (/send|yes|carlsbad|transfer|get (some|water)|bring/.test(q) && S.transfer === "none") return doTransfer(voice);
+      c.me(t, { voice });
+      if (/fix|again|keeps|every time|stop (this|it)|prevent/.test(q)) { if (S.fix === "none" || S.fix === "offered") { set({ fix: "none" }); return offerFix(); } await c.typing(); return c.peri(S.fix === "piloting" ? "The fix is already piloting at 3 stores. Tomás approved it this morning." : "It's with Tomás now."); }
+      if (/where|water|stock|how many|eta|roni/.test(q)) {
+        await c.typing();
+        if (S.transfer === "none") { c.peri("None on our shelf or in the back. Carlsbad has plenty, and it isn't under the boil-water notice."); return c.card(stockCard()); }
+        c.peri(S.delivered ? "Roni dropped off 20 cases at 1:36 PM. They're by the front registers." : "Roni's on the way with 20 cases. About 1:40 PM."); return c.card(transferCard());
+      }
+      if (/what can you|help|hi|hello/.test(q)) { await c.typing(); return c.peri("I can find stock in nearby stores, move it here, and turn problems you keep hitting into fixes for every store. Try asking where the water is."); }
+      await c.typing();
+      const ans = await live(t, { title: "Lee on the floor", text: VIEWS["lee-handheld"].caption });
+      c.peri(ans || "I'm a demo, so I know this store's water situation best. Try \"Where's my water?\" or \"Can we fix this for good?\"");
+    }
+    // opening
+    (async () => {
+      comp.setChips(["Where's my water?", "Send 20 from Carlsbad", "What can you do?"]);
+      c.me("We're out of water. Help?", { photo: SCENES.leePhoto() });
+      await c.typing(700);
+      c.peri("I can see the water shelf in aisle 12 is empty. A boil-water notice just went out for this neighborhood, so it's flying off the shelf. Here's what's nearby.");
+      c.card(stockCard());
+      if (S.transfer !== "none") { c.card(transferCard()); }
+      if (S.fix === "piloting") c.peri("Your water fix is piloting at 3 stores.");
+    })();
+  }
+};
+
+// ---- Lee · kiosk ----
+VIEWS["lee-kiosk"] = {
+  role: "lee", device: "kiosk", when: "Day 6",
+  scene: () => SCENES.aisle({ empty: false, sign: true }),
+  caption: "Six days later, the shelf is full with a 4-per-customer limit. Lee checks the store kiosk between tasks, and talks to Peri hands-free.",
+  mount(stage) {
+    const live40 = S.rollout === "done" || S.rollout === "rolledback";
+    const cap = h("div", { class: "vcap", "aria-live": "polite", text: "Tap and ask, like “How's our water?”" });
+    const mic = h("button", { class: "bigmic", type: "button", "aria-label": "Talk to Peri", html: ICON.mic });
+    const wave = h("div", { class: "wave", "aria-hidden": "true" }, Array.from({ length: 12 }, () => h("i")));
+    const answer = text => { cap.textContent = text; speak(text, wave); };
+    const route = q => {
+      q = (q || "").toLowerCase();
+      if (/water|stock|shelf/.test(q)) return answer("142 cases on hand. The 4-per-customer limit is on until the notice lifts.");
+      if (/fix|stores|credit|rollout/.test(q)) return answer("Your water fix is live in 40 stores. Shakira at HQ shared it on day 4.");
+      if (/task|next|do/.test(q)) return answer("Next up: restock aisle 7 endcap, then help Malcolm with the new display.");
+      return answer("I can check stock, your tasks, or how your water fix is doing.");
+    };
+    mic.addEventListener("click", () => { mic.classList.add("on"); cap.textContent = "Listening…"; listen(mic, t => { mic.classList.remove("on"); if (t) { cap.textContent = "“" + t + "”"; setTimeout(() => route(t), 500); } else route("water"); }); });
+    const dev = h("div", { class: "device kiosk ui" }, h("div", { class: "screen" },
+      h("div", { class: "kpanel" },
+        h("div", { class: "ktabs", "aria-hidden": "true" }, h("span", { class: "on", text: "Today" }), h("span", { text: "Tasks" }), h("span", { text: "Team" }), h("span", { text: "Schedule" })),
+        h("div", { class: "kh" }, h("span", { class: "store", style: "font-size:11px;color:#fff;background:var(--red);border-radius:6px;padding:3px 7px", text: "214" }), "Store 214 · Today"),
+        h("div", { class: "ktile" }, h("div", { class: "t", text: "Water · aisle 12" }), h("div", { class: "v", text: "142 cases" }), h("span", { class: "pill amber", text: "Limit 4 per customer" })),
+        h("div", { class: "ktile" }, h("div", { class: "t", text: "Your fix" }), h("div", { class: "v", text: "Live in 40 stores" }), h("span", { class: "pill green", text: "Sellouts down 93%" })),
+        h("div", { class: "credit", role: "group", "aria-label": "Lee is employee of the month" },
+          h("div", { class: "medal" }, h("img", { src: AV.lee, alt: "" }), h("span", { class: "rosette", "aria-hidden": "true", html: `<svg viewBox="0 0 44 56"><path d="M12 30 6 54l9-5 5 7 4-22z" fill="#C8372D"/><path d="M32 30l6 24-9-5-5 7-4-22z" fill="#E4472B"/><circle cx="22" cy="22" r="20" fill="#F5B83D"/><circle cx="22" cy="22" r="20" fill="none" stroke="#D9922A" stroke-width="2" stroke-dasharray="3 2.2"/><circle cx="22" cy="22" r="14" fill="#FFD66B" stroke="#E0A63A" stroke-width="1.5"/><path d="M22 13.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="#fff"/></svg>` })),
+          h("div", { class: "ctext2" }, h("span", { class: "eom", text: "🎉 Employee of the month" }), h("b", { text: "Lee" }), h("small", { text: "For the emergency water fix, now used in 40 stores." })))),
+      h("div", { class: "kpanel" },
+        h("div", { class: "kh" }, periMark(), "Talk to Peri"),
+        h("div", { class: "voicepad" }, mic, wave, cap,
+          h("div", { class: "chips", style: "justify-content:center" }, ["How's our water?", "How's my fix doing?", "What's next?"].map(c => h("button", { class: "chip", type: "button", text: c, onclick: () => { cap.textContent = "“" + c + "”"; setTimeout(() => route(c), 350); } })))))));
+    stage.append(dev);
+    if (!live40) setTimeout(() => answer("Morning, Lee. Water's holding steady today."), 400);
+  }
+};
+
+// ---- Roni · truck ----
+VIEWS["roni-truck"] = {
+  role: "roni", device: "truck", when: "Day 1 · 11:40 AM",
+  scene: () => SCENES.road(),
+  caption: "Roni's mid-route on the coast highway. Peri talks to him through the truck screen, so his eyes stay on the road.",
+  mount(stage) {
+    const mapEl = h("div", { class: "map", html: SCENES.storeMap({ rerouted: S.rerouted }) });
+    const say = h("div", { class: "say", "aria-live": "polite" });
+    const wave = h("div", { class: "wave", "aria-hidden": "true" }, Array.from({ length: 16 }, () => h("i")));
+    const eta = h("div", { class: "eta" });
+    const btns = h("div", { class: "btns" });
+    const mic = h("button", { class: "iconbtn mic", type: "button", "aria-label": "Answer by voice", html: ICON.mic, style: "width:56px;height:56px" });
+    const line = text => { say.textContent = text; speak(text, wave); };
+    const renderEta = () => { eta.innerHTML = ""; eta.append(h("div", {}, h("b", { text: S.rerouted ? "8 stops" : "7 stops" }), "today"), h("div", {}, h("b", { text: S.rerouted ? "1:40 PM" : "—" }), "Store 214 water"), h("div", {}, h("b", { text: S.rerouted ? "+12 min" : "on time" }), "route change")); };
+    const reroute = () => { set({ rerouted: true, transfer: S.transfer === "none" ? "enroute" : S.transfer }); mapEl.innerHTML = SCENES.storeMap({ rerouted: true }); renderEta(); btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "At the dock →", onclick: () => go("roni-glasses") })); line("Rerouted. Carlsbad dock B is 1 mile ahead. I moved your 2 PM drop to after Store 214."); };
+    const ask = () => { btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "Reroute", onclick: reroute }), h("button", { class: "b ghost", type: "button", text: "Later", onclick: () => line("Okay. I'll ask again at the next light. It's urgent, so I'll keep it on top.") }), mic); line("Urgent stop. Pick up 20 cases of water at Carlsbad, dock B, for Store 214. They're under a boil-water notice. Reroute?"); };
+    mic.addEventListener("click", () => listen(mic, t => { if (t && /yes|sure|ok|reroute|do it|yep/i.test(t)) reroute(); else if (t) line("I heard “" + t + "”. Say yes to reroute, or later."); else reroute(); }));
+    const dev = h("div", { class: "device truck ui" }, h("div", { class: "screen" }, h("div", { class: "rail", "aria-hidden": "true" }, h("span", { html: I("nav") }), h("span", { class: "on", html: I("spark") }), h("span", { html: I("music") }), h("span", { html: I("call") })), mapEl, h("div", { class: "drive" }, h("div", { class: "mini-av", style: "color:#AEB8C6" }, periMark(), "Peri · voice first"), say, wave, btns, eta)));
+    stage.append(dev);
+    renderEta();
+    if (S.rerouted) { btns.append(h("button", { class: "b", type: "button", text: "At the dock →", onclick: () => go("roni-glasses") })); line("You're rerouted. Carlsbad dock B is coming up."); } else setTimeout(ask, 500);
+  }
+};
+
+// ---- Roni · glasses ----
+VIEWS["roni-glasses"] = {
+  role: "roni", device: "glasses", when: "Day 1 · 12:15 PM",
+  scene: () => S.loaded ? SCENES.backdoor() : SCENES.dock(),
+  caption: "At the dock, Roni's AR glasses do the scanning and the paperwork. No handheld scanner, hands free for the cases.",
+  noFade: true,
+  mount(stage) {
+    stage.classList.add("glasses-stage");
+    const g = h("div", { class: "device glasses", "aria-hidden": "true" }, h("div", { class: "lens l" }), h("div", { class: "bridge" }), h("div", { class: "lens r" }));
+    const hud = h("div", { class: "hud" });
+    const top = h("div", { class: "hudtop", "aria-live": "polite" });
+    const count = h("div", { class: "count", style: "display:none" });
+    const flash = h("div", { class: "flash" });
+    hud.append(h("div", { class: "hudbrand", text: "✦ Peri" }), top, count, flash);
+    // scan boxes positioned over the pallet in the dock scene (approximate % of stage)
+    const boxes = [];
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) { const b = h("div", { class: "scanbox", style: `left:${31.6 + c * 9.25}%;top:${20.4 + (4 - r) * 11.8}%;width:8.6%;height:11%` }); boxes.push(b); hud.append(b); }
+    const ctl = h("div", { class: "glassctl" });
+    stage.append(g, hud, ctl);
+    const setTop = (a, b) => { top.innerHTML = ""; top.append(h("b", { text: a }), b); };
+    const scan = async () => {
+      ctl.innerHTML = ""; ctl.append("Look at the pallet…");
+      count.style.display = "";
+      for (let i = 0; i < boxes.length; i++) { boxes[i].classList.add("on"); count.innerHTML = `${i + 1}/20<small>cases scanned</small>`; await wait(90); }
+      setTop("✓ 20 of 20 loaded", "Water for Store 214 · saved to the manifest");
+      speak("All 20 cases scanned and loaded.", null);
+      set({ loaded: true });
+      ctl.innerHTML = ""; ctl.append("Loaded. ", h("button", { class: "b", type: "button", text: "Arrive at Store 214", style: "pointer-events:auto", onclick: arrive }));
+    };
+    const arrive = async () => {
+      $(".scene", stage).innerHTML = slice(SCENES.backdoor());
+      boxes.forEach(b => b.remove()); count.style.display = "none";
+      setTop("Store 214 · receiving", "Drop the cases by bay 2");
+      ctl.innerHTML = ""; ctl.append("Setting them down… ");
+      await wait(900);
+      flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
+      setTop("📷 Proof of delivery captured", "1:36 PM · Lee has been notified");
+      speak("Delivered. Photo saved, and Lee knows the water's here.", null);
+      set({ delivered: true, transfer: "delivered" });
+      ctl.innerHTML = ""; ctl.append("Delivered, 4 minutes early. ", h("button", { class: "b ghost", type: "button", text: "See Lee's phone →", style: "pointer-events:auto", onclick: () => go("lee-handheld") }));
+    };
+    if (S.delivered) { setTop("Store 214 · delivered", "1:36 PM · proof of delivery saved"); ctl.append("This drop is done. ", h("button", { class: "b ghost", type: "button", text: "Back to the dock", style: "pointer-events:auto", onclick: () => { set({ loaded: false, delivered: false, transfer: "enroute" }); go("roni-glasses"); } })); }
+    else if (S.loaded) { setTop("✓ 20 of 20 loaded", "Heading to Store 214"); ctl.append(h("button", { class: "b", type: "button", text: "Arrive at Store 214", style: "pointer-events:auto", onclick: arrive })); }
+    else { setTop("Carlsbad · Dock B", "Pick up 20 cases of water for Store 214"); ctl.append(h("button", { class: "b", type: "button", text: "Look at the pallet", style: "pointer-events:auto", onclick: scan })); }
+  }
+};
+
+// ---- Roni · phone ----
+VIEWS["roni-phone"] = {
+  role: "roni", device: "handheld", when: "Day 1 · 2:05 PM",
+  scene: () => SCENES.backdoor({ left: true }),
+  caption: "Back in the cab, Roni's phone has the whole day: today's stops, the proof photo, and Peri if he has a question.",
+  mount(stage) {
+    const chatEl = h("div", { class: "chat", role: "log", "aria-live": "polite" });
+    const c = chatKit(chatEl, "roni");
+    const comp = composer({ placeholder: "Ask Peri about your route", chips: ["What's next?", "Did Lee get the water?"], onSend: async (t, v) => {
+      c.me(t, { voice: v }); await c.typing(); const q = t.toLowerCase();
+      if (/next|stop/.test(q)) return c.peri("Next: Vista, 6 cases of paper goods. 14 minutes away.");
+      if (/lee|water|deliver/.test(q)) { c.peri("Yes. Delivered at 1:36 PM, 4 minutes early. Here's the photo your glasses took."); return c.card(vignette(SCENES.backdoor(), "Proof of delivery · 1:36 PM")); }
+      c.peri((await live(t, { title: "Roni's route", text: "Delivery driver mid-route" })) || "I can help with your stops, delivery proof, and route changes.");
+    } });
+    const stops = h("div", { class: "route" },
+      h("div", { class: "stop" }, h("span", { class: "n", text: "✓" }), h("div", {}, "Encinitas", h("small", { text: "9:40 AM · delivered" })), h("span", { class: "pill green", text: "Done" })),
+      h("div", { class: "stop urgent" }, h("span", { class: "n", text: "!" }), h("div", {}, "Store 214 · water", h("small", { text: S.delivered ? "1:36 PM · photo saved" : "Urgent · added by Peri" })), h("span", { class: "pill " + (S.delivered ? "green" : "amber"), text: S.delivered ? "Done" : "Next" })),
+      h("div", { class: "stop" }, h("span", { class: "n", text: "3" }), h("div", {}, "Vista", h("small", { text: "2:20 PM" })), h("span", { class: "pill peri", text: "Up next" })));
+    const dev = h("div", { class: "device handheld ui rphone" }, h("div", { class: "screen" },
+      statusBar("2:05"),
+      h("div", { class: "apphead" }, h("img", { src: AV.roni, alt: "", style: "width:30px;height:30px;border-radius:50%" }), h("div", {}, h("b", { text: "Today's route" }), h("small", { text: "Roni · 8 stops" })), h("span", { class: "store", text: "MegaStore" })),
+      stops, chatEl, h("div", { class: "foot" }, comp.chipRow, comp.form), tabbar([["route", "Route"], ["spark", "Peri"], ["doc", "Docs"], ["user", "Me"]], "Route")));
+    stage.append(dev);
+    c.peri(S.delivered ? "Nice work. Store 214 has its water, and Lee says thanks." : "Store 214 is still waiting on its water. Want directions to Carlsbad?");
+  }
+};
+
+// ---- Shakira · desktop ----
+VIEWS["shakira-desktop"] = {
+  role: "shakira", device: "desktop", when: "Day 4",
+  scene: () => SCENES.hq(),
+  caption: "At HQ, Shakira reviews a fix that started on the floor. Before she shares it with 40 stores, she can see the pilot results, every policy check, and who and what touched it along the way.",
+  mount(stage) {
+    stage.classList.add("hq-stage");
+    const chatEl = h("div", { class: "chat", role: "log", "aria-live": "polite" });
+    const c = chatKit(chatEl, "shakira");
+    let tab = S.rollout === "none" ? "summary" : "summary";
+    const body = h("div", { class: "hqbody" });
+    const tabsEl = h("div", { class: "hqtabs", role: "tablist" });
+    const TABS = [["summary", "Summary", "grid"], ["pilot", "Pilot results", "flask"], ["checks", "Checks & safeguards", "shield"], ["trace", "Trace", "trace"]];
+    const setTab = t => { tab = t; renderTabs(); renderBody(); body.scrollTop = 0; };
+    const renderTabs = () => { tabsEl.innerHTML = ""; TABS.forEach(([id, label, ic]) => tabsEl.append(h("button", { type: "button", role: "tab", "aria-selected": tab === id, class: tab === id ? "on" : "", html: I(ic) + label, onclick: () => setTab(id) }))); };
+
+    const ctaWrap = h("div", { class: "hqcta" });
+    const renderCta = () => {
+      ctaWrap.innerHTML = "";
+      if (S.rollout === "none") ctaWrap.append(h("button", { class: "b", type: "button", html: I("users") + "Review and share", onclick: openReview }));
+      else ctaWrap.append(h("span", { class: "pill " + (S.rollout === "paused" ? "red" : S.rollout === "rolling" ? "peri" : "green"), html: (S.rollout === "paused" ? I("alert") + "Rollout paused" : S.rollout === "rolling" ? I("waves") + "Rolling out" : I("check") + "Live in 34 of 40") }));
+    };
+
+    const sec = (title, ic, ...kids) => h("section", { class: "hqsec" }, h("h5", { html: I(ic) + title }), ...kids);
+    const metric = (big, label, sub) => h("div", { class: "metric" }, h("b", { text: big }), h("span", { text: label }), sub ? h("small", { text: sub }) : null);
+
+    function rolloutCard() {
+      const waves = [{ n: "Wave 1", s: 10 }, { n: "Wave 2", s: 15 }, { n: "Wave 3", s: 15 }];
+      const wv = h("div", { class: "waves" });
+      waves.forEach((w, i) => {
+        let state = "Live", cls = "", width = "100%", pill = "green";
+        if (S.rollout === "paused" && i === 1) { state = "Paused"; cls = "paused"; width = "40%"; pill = "red"; }
+        if (S.rollout === "paused" && i === 2) { state = "Waiting"; width = "0%"; pill = "amber"; }
+        if (S.rollout === "rolledback" && i === 1) { state = "9 live · 6 undone"; cls = "rolled"; width = "60%"; pill = "amber"; }
+        if (S.rollout === "rolling" && i > 0) { state = i === 1 ? "Rolling out" : "Waiting"; width = i === 1 ? "30%" : "0%"; pill = i === 1 ? "peri" : "amber"; }
+        const bar = h("i"); wv.append(h("div", { class: "wv " + cls }, h("div", { class: "top2" }, h("b", { text: `${w.n} · ${w.s} stores` }), h("span", { class: "pill " + pill, text: state })), h("div", { class: "progress" }, bar)));
+        setTimeout(() => bar.style.width = width, 40);
+      });
+      const card = h("div", { class: "rollcard" }, h("div", { class: "rollhead" }, h("b", { text: "Rollout" }), h("small", { text: "Shared by you · Day 4, 9:02 AM" })), wv);
+      if (S.rollout === "paused") card.append(h("div", { class: "alert" }, h("div", { class: "alhead", html: I("alert") + "<b>Paused on its own.</b>" }), h("p", { text: "6 stores on older registers couldn't record the transfers. Stop rule: transfer errors above 2%. The other 34 stores are fine." }), h("div", { class: "btns" }, h("button", { class: "b warn", type: "button", html: I("undo") + "Undo it at those 6 stores", onclick: rollback }), h("button", { class: "b ghost", type: "button", text: "Ask Peri why", onclick: () => ask("Why did it pause?") }))));
+      if (S.rollout === "rolledback") card.append(h("div", { class: "alert ok" }, h("div", { class: "alhead", html: I("check") + "<b>Undone at 6 stores.</b>" }), h("p", { text: "34 stores are live. The 6 retry after their register update, and their managers were told." })));
+      return card;
+    }
+
+    function renderBody() {
+      body.innerHTML = "";
+      if (tab === "summary") {
+        if (S.rollout !== "none") body.append(rolloutCard());
+        body.append(
+          h("div", { class: "peritip" }, periMark(), h("div", {}, h("b", { text: "Peri's take" }), h("p", { text: "This fix did what Lee hoped at all 3 pilot stores, passed every policy check twice, and has stop rules and a one-step undo. It's a good candidate for the 40 stores under the boil-water notice." }))),
+          sec("What it does", "bolt",
+            h("ul", { class: "does" },
+              h("li", { html: I("truck") + "<span><b>Moves water before shelves run out.</b> When a store drops under 2 days of stock during a notice, nearby stores that aren't affected send cases on existing routes.</span>" }),
+              h("li", { html: I("users") + "<span><b>4 per customer while the notice is on.</b> Lifts on its own when the notice ends.</span>" }),
+              h("li", { html: I("shield") + "<span><b>Never empties another store.</b> Senders keep at least their own safe stock.</span>" }))),
+          sec("Pilot impact", "chart",
+            h("div", { class: "metrics" }, metric("14 → 1", "times shelves ran out", "vs. 13 at similar stores"), metric("+18%", "water sales", "same 3 days"), metric("0", "policy issues", "4 policies, checked twice"))),
+          sec("How it got here", "clock",
+            h("div", { class: "timeline" }, ...[["Day 1", "Lee flags it", "lee"], ["Day 1", "Roni delivers", "roni"], ["Day 2", "Tomás approves pilot", null], ["Day 2–4", "Pilot at 3 stores", null], ["Day 4", "You review", "shakira"]].map(([d, t, who]) => h("div", {}, h("b", { text: d }), h("span", { text: t }))))),
+          h("div", { class: "hqnext" }, "See the evidence: ", h("button", { type: "button", text: "Pilot results", onclick: () => setTab("pilot") }), h("button", { type: "button", text: "Checks & safeguards", onclick: () => setTab("checks") }), h("button", { type: "button", text: "Trace", onclick: () => setTab("trace") }))
+        );
+      }
+      if (tab === "pilot") {
+        const rows = [["Store 214", "Encinitas", "6 → 0", "40", "None"], ["Vista", "", "4 → 1", "25", "None"], ["Oceanside", "", "4 → 0", "18", "Back room full, 4 cases waited 40 min"]];
+        body.append(
+          h("div", { class: "pilothead" }, h("div", {}, h("b", { text: "3 stores · 3 days" }), h("small", { text: "Day 2 to Day 4 · compared with 3 similar stores that didn't run it" })), h("span", { class: "pill green", html: I("check") + "Passed" })),
+          sec("Store by store", "store",
+            h("table", { class: "ptable" },
+              h("thead", {}, h("tr", {}, ...["Store", "Times ran out", "Cases moved", "Issues"].map(x => h("th", { text: x })))),
+              h("tbody", {}, ...rows.map(([st, sub, ran, moved, iss]) => h("tr", {}, h("td", {}, h("b", { text: st })), h("td", { text: ran }), h("td", { text: moved }), h("td", { class: iss === "None" ? "ok" : "warn", text: iss })))),
+              h("tfoot", {}, h("tr", {}, h("td", { text: "Comparison stores" }), h("td", { text: "13" }), h("td", { text: "–" }), h("td", { text: "Escondido, San Marcos, Poway" }))))),
+          sec("Pass criteria, set before the pilot", "flask",
+            h("div", { class: "criteria" },
+              ...[["Shelves run out at least 50% less than comparison stores", "93% less", true], ["No sending store drops below its safe stock", "Lowest was 140%", true], ["No price changes during the notice", "None", true], ["Customer complaints don't go up", "0 new", true]].map(([t, r, ok]) => h("div", { class: "crit" }, h("span", { class: "dot ok", html: I("check") }), h("span", { text: t }), h("b", { text: r }))))),
+          sec("What we learned", "info",
+            h("p", { class: "learn", text: "Oceanside's back room was full when the truck arrived. The fix now checks receiving space before sending, so cases don't wait on the truck." }))
+        );
+      }
+      if (tab === "checks") {
+        const pol = [["SS-02", "Never take a store below its own safe stock", "Lowest sending store stayed at 140% of safe stock."], ["PR-07", "No price increases during an emergency", "Prices unchanged at all 3 stores."], ["EM-03", "Purchase limits during public-health notices", "4 per customer, lifts when the notice ends."], ["LB-01", "No extra shifts without manager approval", "Used existing delivery routes and staff."]];
+        const agents = [["pattern agent", "Found 14 sellouts across 3 stores in 5 days, all during notices.", "chart"], ["workflow agent", "Turned Lee's request into the transfer rule and the 4-per-customer limit.", "route"], ["policy agent", "Checked 4 policies before the pilot, and again with pilot data.", "shield"], ["Peri", "Talked with Lee, Roni and Tomás on the floor and in the truck.", "spark"]];
+        body.append(
+          sec("Policies checked by the policy agent", "shield",
+            h("div", { class: "pols" }, ...pol.map(([code, name, why]) => h("div", { class: "pol" }, h("span", { class: "dot ok", html: I("check") }), h("div", {}, h("b", {}, h("code", { text: code }), name), h("small", { text: why })), h("span", { class: "pill green", text: "Passed ×2" }))))),
+          sec("Agents that worked on it", "spark",
+            h("div", { class: "agents" }, ...agents.map(([n, d, ic]) => h("div", { class: "agent" }, h("span", { class: "aic", html: I(ic) }), h("div", {}, h("b", { text: n }), h("small", { text: d })))))),
+          sec("People who signed off", "users",
+            h("div", { class: "people" },
+              h("div", { class: "person" }, h("img", { src: AV.lee, alt: "" }), h("div", {}, h("b", { text: "Lee" }), h("small", { text: "Proposed it · Store 214" }))),
+              h("div", { class: "person" }, h("span", { class: "initial", text: "T" }), h("div", {}, h("b", { text: "Tomás" }), h("small", { text: "Approved the pilot · Store manager" }))),
+              h("div", { class: "person you" }, h("img", { src: AV.shakira, alt: "" }), h("div", {}, h("b", { text: "You" }), h("small", { text: S.rollout === "none" ? "Decide whether to share" : "Shared it · Day 4" }))))),
+          sec("Safeguards when you share", "undo",
+            h("ul", { class: "guards" },
+              ...[["waves", "Goes out in 3 waves: 10, 15, then 15 stores."], ["alert", "Pauses on its own if transfer errors go above 2%, or any store drops below safe stock."], ["undo", "Undo at any store in one step."], ["users", "Store managers are told before it starts in their store."], ["clock", "Ends on its own when the boil-water notice lifts."]].map(([ic, t]) => h("li", { html: I(ic) + `<span>${t}</span>` }))))
+        );
+      }
+      if (tab === "trace") {
+        const T = [
+          ["Day 1 · 9:12 AM", "Peri", "Lee asked where the water was. Shelf and back room were empty.", "spark"],
+          ["9:13 AM", "pattern agent", "Found Vista and Oceanside short too, during the same notice.", "chart"],
+          ["9:14 AM", "Lee", "Asked for 20 cases from Carlsbad.", "user"],
+          ["9:14 AM", "policy agent", "Checked the transfer against SS-02. Carlsbad keeps 160% of safe stock.", "shield"],
+          ["11:42 AM", "Roni", "Said yes to the reroute by voice from his truck.", "truck"],
+          ["12:15 PM", "Roni's glasses", "Scanned 20 of 20 cases and updated the manifest.", "camera"],
+          ["1:36 PM", "Roni's glasses", "Delivered to Store 214 with photo proof.", "camera"],
+          ["1:41 PM", "Lee", "Asked Peri to stop this from happening again.", "user"],
+          ["1:42 PM", "workflow agent", "Drafted the fix: transfer rule plus a 4-per-customer limit.", "route"],
+          ["1:43 PM", "policy agent", "Checked SS-02, PR-07, EM-03 and LB-01. All passed.", "shield"],
+          ["Day 2 · 8:05 AM", "Tomás", "Approved a 3-day pilot at Store 214, Vista and Oceanside.", "user"],
+          ["Day 2–4", "pattern agent", "Tracked results against 3 comparison stores.", "chart"],
+          ["Day 4 · 7:55 AM", "policy agent", "Rechecked all 4 policies with pilot data. All passed.", "shield"],
+          ["Day 4 · 8:00 AM", "Peri", "Asked you to review it for the 40 stores under the notice.", "spark"]
+        ];
+        if (S.rollout !== "none") T.push(["Day 4 · 9:02 AM", "You", "Shared it in 3 waves.", "user"]);
+        if (S.rollout === "paused" || S.rollout === "rolledback") T.push(["9:20 AM", "workflow agent", "Paused wave 2: 6 stores couldn't record transfers.", "alert"]);
+        if (S.rollout === "rolledback") T.push(["9:22 AM", "You", "Undid it at those 6 stores.", "undo"]);
+        const kind = who => /agent|glasses/.test(who) ? "t-agent" : who === "Peri" ? "t-peri" : "t-person";
+        body.append(h("p", { class: "tracenote", text: "Every step, by a person or an agent, in order. Nothing changed in a store without a person saying yes." }),
+          h("ol", { class: "trace" }, ...T.map(([t, who, what, ic]) => h("li", { class: kind(who) }, h("span", { class: "tic", html: I(ic) }), h("div", {}, h("div", { class: "tmeta" }, h("b", { text: who }), h("small", { text: t })), h("span", { text: what }))))));
+      }
+    }
+
+    const sheet = h("div", { class: "sheet", hidden: true });
+    function openReview() {
+      sheet.hidden = false; sheet.innerHTML = "";
+      const ack = h("input", { type: "checkbox", id: "ack" });
+      const go2 = h("button", { class: "b", type: "button", html: I("waves") + "Share in 3 waves", disabled: true, onclick: () => { sheet.hidden = true; rollout(); } });
+      ack.addEventListener("change", () => go2.disabled = !ack.checked);
+      sheet.append(h("div", { class: "sheetbox", role: "dialog", "aria-modal": "true", "aria-labelledby": "shh" },
+        h("h4", { id: "shh", text: "Share with 40 stores?" }),
+        h("p", { class: "sheetsub", text: "Here's exactly what happens if you say yes." }),
+        h("div", { class: "srows" },
+          ...[["store", "Where", "40 stores under the San Diego boil-water notice"], ["waves", "How", "3 waves over 2 days: 10, 15, then 15 stores"], ["alert", "Stops itself if", "transfer errors go above 2%, or any store drops below safe stock"], ["undo", "Undo", "one step, at one store or all of them"], ["users", "Who's told", "40 store managers, before it starts in their store"]].map(([ic, k, v]) => h("div", { class: "srow", html: I(ic) + `<b>${k}</b><span>${v}</span>` }))),
+        h("label", { class: "ackrow", for: "ack" }, ack, h("span", { text: "I've reviewed the pilot results and the checks." })),
+        h("div", { class: "btns end" }, h("button", { class: "b ghost", type: "button", text: "Not yet", onclick: () => sheet.hidden = true }), go2)));
+      ack.focus();
+    }
+    async function rollout() {
+      set({ rollout: "rolling" }); setTab("summary"); renderCta();
+      c.peri("Sharing it now, in waves. I'll stop on my own if anything looks off.");
+      await wait(1800); set({ rollout: "paused" }); renderBody(); renderCta();
+      c.peri("I paused wave 2. Six stores on older registers can't record transfers. Want to undo it there?");
+    }
+    async function rollback() {
+      set({ rollout: "rolledback" }); renderBody(); renderCta();
+      c.me("Undo it at those 6 stores");
+      await c.typing(); c.peri("Done. Those 6 are back to how they were, and the other 34 keep running. Wave 3 finished too.");
+    }
+    async function ask(t, v) {
+      c.me(t, { voice: v }); await c.typing(); const q = t.toLowerCase();
+      if (/prove|pilot|result/.test(q)) { setTab("pilot"); return c.peri("At 3 stores over 3 days, shelves ran out once instead of 14 times. Similar stores without it ran out 13 times. Water sales rose 18%. I opened the pilot results."); }
+      if (/risk|wrong|safe/.test(q)) { setTab("checks"); return c.peri("The main risk is stores with older registers. If transfers fail above 2%, I pause on my own, and you can undo it per store. I opened the checks and safeguards."); }
+      if (/sign|approv|who/.test(q)) { setTab("checks"); return c.peri("Lee proposed it, Tomás approved the pilot, and the policy agent checked 4 policies twice. You're the last step."); }
+      if (/why.*pause|pause/.test(q)) return c.peri("Six stores on older registers couldn't record transfers, so errors passed the 2% stop rule. The other 34 are fine.");
+      if (/share|roll|40|stores/.test(q)) { if (S.rollout === "none") { openReview(); return c.peri("Here's what sharing would do. Take a look before you decide."); } return c.peri("It's out. 34 stores are live, and 6 retry after their register update."); }
+      if (/undo|roll ?back|stop/.test(q)) { if (S.rollout === "paused") return rollback(); return c.peri("Nothing needs undoing right now. If a wave goes wrong, I pause it and you can undo it in one step."); }
+      if (/trace|happen|step/.test(q)) { setTab("trace"); return c.peri("Here's every step, in order, by person or agent."); }
+      c.peri((await live(t, { title: "HQ ops", text: "Shakira reviewing a fix from the floor before sharing it" })) || "I can walk you through the pilot, the risks, who signed off, or share it with more stores.");
+    }
+    const comp = composer({ placeholder: "Ask Peri about this fix", chips: ["What did the pilot prove?", "Any risks?", "Who signed off?"], onSend: ask });
+    const head = h("div", { class: "hqhead" },
+      h("div", { class: "crumb", text: "From the floor  /  Fix" }),
+      h("div", { class: "hqtitle" }, h("img", { src: AV.lee, alt: "" }), h("div", { class: "hqt" }, h("h3", { text: "Keep water stocked during emergencies" }), h("div", { class: "hqmeta" }, h("span", { class: "pill green", html: I("check") + "Pilot passed" }), h("small", { text: "Started by Lee, Store 214 · approved by Tomás" }))), ctaWrap),
+      h("div", { class: "hqbar" }, tabsEl));
+    const dev = h("div", { class: "device desktop ui" },
+      h("div", { class: "chrome", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("span", { text: "hq.megastore.com/floor/fixes/water-emergency" })),
+      h("div", { class: "dapp" },
+        h("nav", { class: "dnav", "aria-label": "HQ" }, h("div", { class: "logo", title: "MegaStore HQ" }, "M"), ...[["grid", "Overview"], ["users", "From the floor"], ["waves", "Rollouts"], ["store", "Stores"], ["shield", "Policies"]].map(([ic, x], i) => h("a", { href: "#", class: i === 1 ? "on" : "", title: x, "aria-label": x, html: I(ic), onclick: e => e.preventDefault() }))),
+        h("div", { class: "dmain" }, head, body),
+        h("aside", { class: "dside" }, h("div", { class: "apphead" }, periMark(), h("div", {}, h("b", { text: "Peri" }), h("small", { text: "Shakira · Ops lead" }))), chatEl, h("div", { class: "foot" }, comp.chipRow, comp.form))),
+      sheet);
+    stage.append(dev);
+    renderTabs(); renderBody(); renderCta();
+    c.peri(S.rollout === "none" ? "Morning, Shakira. A fix from Store 214 passed its pilot. Sharing it is a big step, so everything that got it here is in the tabs. Ask me anything." : "Here's where the water rollout stands.");
+  }
+};
+const PEOPLE = [
+  { id: "lee", name: "Lee", sub: "Inventory specialist", devices: [["lee-handheld", "Handheld", "phone"], ["lee-kiosk", "Store kiosk", "kiosk"]] },
+  { id: "roni", name: "Roni", sub: "Delivery driver", devices: [["roni-truck", "Truck screen", "truck"], ["roni-glasses", "AR glasses", "glasses"], ["roni-phone", "Phone", "phone"]] },
+  { id: "shakira", name: "Shakira", sub: "Ops lead, HQ", devices: [["shakira-desktop", "Desktop", "desktop"]] }
+];
+const MOMENTS = [
+  ["lee-handheld", "Day 1", "Lee asks Peri", "Water's gone. Peri finds 60 cases nearby.", () => SCENES.aisle({ empty: true }), "lee"],
+  ["roni-truck", "Day 1", "Roni reroutes by voice", "Eyes on the road, one word to say yes.", () => SCENES.road(), "roni"],
+  ["roni-glasses", "Day 1", "Glasses scan and log it", "20 cases, no scanner, photo proof.", () => SCENES.dock(), "roni"],
+  ["shakira-desktop", "Day 4", "Shakira shares it", "One step to 40 stores, one to undo.", () => SCENES.hq(), "shakira"],
+  ["lee-kiosk", "Day 6", "Live in 40 stores", "Shelves full. Lee gets the credit.", () => SCENES.aisle({ empty: false, sign: true }), "lee"]
+];
+const stage = $("#stage");
+let current = null;
+function go(id, focus = false) {
+  current = id; const v = VIEWS[id];
+  speechSynthesis?.cancel?.();
+  stage.innerHTML = ""; stage.className = "stage";
+  const scene = h("div", { class: "scene", html: slice(v.scene()) });
+  stage.append(scene);
+  const person = PEOPLE.find(p => p.id === v.role);
+  const mi = MOMENTS.findIndex(m => m[0] === id);
+  const capnav = mi < 0 ? null : h("div", { class: "capnav" },
+    h("button", { type: "button", text: "← Before", disabled: mi === 0, onclick: () => go(MOMENTS[mi - 1][0]) }),
+    h("span", { class: "pos", text: `Moment ${mi + 1} of ${MOMENTS.length}` }),
+    h("button", { type: "button", text: "Next →", disabled: mi === MOMENTS.length - 1, onclick: () => go(MOMENTS[mi + 1][0]) }));
+  $("#capslot").replaceChildren(h("div", { class: "caption" }, h("img", { src: AV[v.role], alt: person.name }), h("div", { class: "ctext" }, h("span", { class: "when", text: v.when }), h("b", { text: `${person.name} · ${person.sub}` }), h("span", { text: v.caption })), capnav || ""));
+  v.mount(stage);
+  // pickers
+  document.querySelectorAll(".role").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === v.role));
+  const devs = $("#devices"); devs.querySelectorAll(".dev").forEach(d => d.remove());
+  person.devices.forEach(([vid, label, icon]) => devs.append(h("button", { class: "dev", type: "button", "aria-pressed": String(vid === id), html: ICON[icon] + label, onclick: () => go(vid, true) })));
+  document.querySelectorAll(".moment").forEach(m => m.setAttribute("aria-current", m.dataset.view === id));
+  if (focus) stage.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+}
+PEOPLE.forEach(p => $("#roles").append(h("button", { class: "role", type: "button", "data-id": p.id, "aria-pressed": "false", onclick: () => go(p.devices[0][0], true) }, h("img", { src: AV[p.id], alt: "" }), h("span", {}, h("b", { text: p.name }), h("small", { text: p.sub })))));
+MOMENTS.forEach(([vid, day, title, text, art, who]) => $("#moments").append(h("li", {}, h("button", { class: "moment", type: "button", "data-view": vid, onclick: () => go(vid, true), "aria-label": `${day}: ${title}. ${text}` },
+  h("div", { class: "art", html: slice(art()) }, h("img", { class: "who", src: AV[who], alt: "" }), h("span", { class: "day", text: day })),
+  h("div", { class: "cap" }, h("b", { text: title }), h("span", { text: text }))))));
+go("lee-handheld");
+})();
+</script>
+</body>
+</html>
