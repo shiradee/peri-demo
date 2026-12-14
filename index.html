@@ -729,9 +729,9 @@ const VIEWS = {};
 // ---- Lee · handheld ----
 VIEWS["lee-handheld"] = {
   role: "lee", device: "handheld", when: "Day 1 · 9:12 AM",
-  cleis: "The pattern agent links this sellout to two other stores. The workflow agent drafts a fix. Nothing moves until Lee and Tomás say yes.", steps: [0, 1, 2],
+  cleis: "Peri's pattern agent notices two other stores ran out of water too, so this is a pattern, not a one-off. Its workflow agent starts drafting a fix. Nothing changes until Lee and Tomás, the store manager, say yes.", steps: [0, 1, 2],
   scene: () => SCENES.aisle({ empty: S.transfer !== "delivered" }),
-  caption: "A boil-water notice hits Store 214's neighborhood. The water aisle is empty and customers are waiting. Lee asks Peri.",
+  caption: "Residents near Store 214 got a water contamination alert. Suddenly the water aisle is empty and customers are waiting. Lee flags it for Peri.",
   mount(stage) {
     const chatEl = h("div", { class: "chat", role: "log", "aria-live": "polite", "aria-label": "Conversation with Peri" });
     const c = chatKit(chatEl, "lee");
@@ -784,7 +784,7 @@ VIEWS["lee-handheld"] = {
     const stockCard = () => h("div", { class: "ucard" },
       h("h4", { text: "Bottled water · 24-pack" }),
       h("div", { class: "stockrow" }, h("span", {}, "Shelf and back room"), h("span", { class: "pill red", text: "0 left" })),
-      h("div", { class: "stockrow" }, h("span", {}, "Carlsbad ", h("small", { text: "· 4 mi · not under the notice" })), h("span", { class: "pill green", text: "60 cases" })),
+      h("div", { class: "stockrow" }, h("span", {}, "Carlsbad ", h("small", { text: "· 4 mi · not under the alert" })), h("span", { class: "pill green", text: "60 cases" })),
       h("div", { class: "stockrow" }, h("span", {}, "Oceanside ", h("small", { text: "· 9 mi" })), h("span", { class: "pill green", text: "22 cases" })),
       h("div", { class: "btns" }, h("button", { class: "b", type: "button", text: "Send 20 from Carlsbad", onclick: e => { e.target.disabled = true; doTransfer(false); } })));
     const transferCard = () => {
@@ -842,7 +842,7 @@ VIEWS["lee-handheld"] = {
       if (/fix|again|keeps|every time|stop (this|it)|prevent|for good|permanent|keep happening|not happen/.test(q)) { if (S.fix === "none" || S.fix === "offered") { set({ fix: "none" }); return offerFix(); } await c.typing(); return c.peri(S.fix === "piloting" ? "The fix is already piloting at 3 stores. Tomás approved it this morning." : "It's with Tomás now."); }
       if (/where|water|stock|how many|eta|roni|\bout\b|empty|shelf|left|nearby|find|truck|deliver|arriv/.test(q)) {
         await c.typing();
-        if (S.transfer === "none") { c.peri("None on our shelf or in the back. Carlsbad has plenty, and it isn't under the boil-water notice."); return c.card(stockCard()); }
+        if (S.transfer === "none") { c.peri("None on our shelf or in the back. Carlsbad has plenty, and it isn't under the water alert."); return c.card(stockCard()); }
         c.peri(S.delivered ? "Roni dropped off 20 cases at 1:36 PM. They're by the front registers." : "Roni's on the way with 20 cases. About 1:40 PM."); return c.card(transferCard());
       }
       if (/what can you|help|\bhi\b|hello|hey|morning/.test(q)) { await c.typing(); return c.peri("I can find stock in nearby stores, move it here, and turn problems you keep hitting into fixes for every store. Try asking where the water is."); }
@@ -857,7 +857,7 @@ VIEWS["lee-handheld"] = {
       comp.setChips(["Where's my water?", "Send 20 from Carlsbad", "What can you do?"]);
       c.me("We're out of water. Help?", { photo: SCENES.leePhoto() });
       await c.typing(700);
-      c.peri("I can see the water shelf in aisle 12 is empty. A boil-water notice just went out for this neighborhood, so it's flying off the shelf. Here's what's nearby.");
+      c.peri("I can see the water shelf in aisle 12 is empty. A water contamination alert just went out for this neighborhood, so it's flying off the shelf. Here's what's nearby.");
       c.card(stockCard());
       if (S.transfer !== "none") { c.card(transferCard()); }
       if (S.fix === "piloting") c.peri("Your water fix is piloting at 3 stores.");
@@ -879,7 +879,7 @@ VIEWS["lee-kiosk"] = {
     const answer = text => { cap.textContent = text; speak(text, wave); };
     const route = q => {
       q = (q || "").toLowerCase();
-      if (/water|stock|shelf/.test(q)) return answer("142 cases on hand. The 4-per-customer limit is on until the notice lifts.");
+      if (/water|stock|shelf/.test(q)) return answer("142 cases on hand. The 4-per-customer limit is on until the alert lifts.");
       if (/fix|stores|credit|rollout/.test(q)) return answer("Your water fix is live in 40 stores. Shakira at HQ shared it on day 4.");
       if (/task|next|do/.test(q)) return answer("Next up: restock aisle 7 endcap, then help Malcolm with the new display.");
       return answer("I can check stock, your tasks, or how your water fix is doing.");
@@ -924,7 +924,7 @@ VIEWS["roni-truck"] = {
     const renderEta = () => { eta.innerHTML = ""; eta.append(h("div", {}, h("b", { text: S.rerouted ? "8 stops" : "7 stops" }), "today"), h("div", {}, h("b", { text: S.rerouted ? "1:40 PM" : "—" }), "Store 214 water"), h("div", {}, h("b", { text: S.rerouted ? "+12 min" : "on time" }), "route change")); };
     const afterReroute = () => { btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "At the dock →", onclick: () => go("roni-glasses") })); };
     const reroute = () => { set({ rerouted: true, transfer: S.transfer === "none" ? "enroute" : S.transfer }); mapEl.innerHTML = SCENES.storeMap({ rerouted: true }); renderEta(); afterReroute(); line("Rerouted. Carlsbad dock B is 1 mile ahead. I moved your 2 PM drop to after Store 214. Anything else?", true); };
-    const ask = () => { btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "Reroute", onclick: reroute }), h("button", { class: "b ghost", type: "button", text: "Later", onclick: () => line("Okay. I'll ask again at the next light. It's urgent, so I'll keep it on top.") })); line("Urgent stop. Pick up 20 cases of water at Carlsbad, dock B, for Store 214. They're under a boil-water notice. Reroute?", true); };
+    const ask = () => { btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "Reroute", onclick: reroute }), h("button", { class: "b ghost", type: "button", text: "Later", onclick: () => line("Okay. I'll ask again at the next light. It's urgent, so I'll keep it on top.") })); line("Urgent stop. Pick up 20 cases of water at Carlsbad, dock B, for Store 214. They're under a water contamination alert. Reroute?", true); };
     function onVoice(t, err) {
       if (!t) { heard.textContent = err === "no-speech" ? "" : micMsg(err); return; }
       heard.textContent = "You said: \u201c" + t + "\u201d";
@@ -933,7 +933,7 @@ VIEWS["roni-truck"] = {
       if (!S.rerouted && /\b(no|later|not now|wait)\b/.test(q)) return line("Okay. I'll ask again at the next light. It's urgent, so I'll keep it on top.");
       if (/how long|eta|when|minutes|far/.test(q)) return line(S.rerouted ? "Carlsbad dock B in 6 minutes, then Store 214 by 1:40." : "Store 214 needs the water by about 1:40. Want me to reroute?", !S.rerouted);
       if (/next|after|then what|schedule/.test(q)) return line(S.rerouted ? "After Store 214, Vista at 2:20. Paper goods, 6 cases." : "Your next stop is Vista at 2:00, unless you take the water run.", !S.rerouted);
-      if (/why|what for|who/.test(q)) return line("Store 214 is under a boil-water notice and ran out of water. Lee asked for 20 cases from Carlsbad.", !S.rerouted);
+      if (/why|what for|who/.test(q)) return line("Store 214 is under a water contamination alert and ran out of water. Lee asked for 20 cases from Carlsbad.", !S.rerouted);
       if (/thank|thanks|cool|great|got it/.test(q)) return line("Anytime. Eyes on the road.");
       line("I heard \u201c" + t + "\u201d. " + (S.rerouted ? "You can ask how long, or what's next." : "Say yes to reroute, or later."), true);
     }
@@ -1024,7 +1024,7 @@ VIEWS["roni-phone"] = {
 // ---- Shakira · desktop ----
 VIEWS["shakira-desktop"] = {
   role: "shakira", device: "desktop", when: "Day 4",
-  cleis: "The policy agent checked 4 policies twice. Shakira is the final gate, and the rollout goes out in waves with stop rules.", steps: [3, 4, 5],
+  cleis: "Peri's policy agent checked 4 policies twice. Shakira is the final gate, and the rollout goes out in waves with stop rules.", steps: [3, 4, 5],
   scene: () => SCENES.hq(),
   caption: "At HQ, Shakira reviews a fix that started on the floor. Before she shares it with 40 stores, she can see the pilot results, every policy check, and who and what touched it along the way.",
   mount(stage) {
@@ -1071,11 +1071,11 @@ VIEWS["shakira-desktop"] = {
       if (tab === "summary") {
         if (S.rollout !== "none") body.append(rolloutCard());
         body.append(
-          h("div", { class: "peritip" }, periMark(), h("div", {}, h("b", { text: "Peri's take" }), h("p", { text: "This fix did what Lee hoped at all 3 pilot stores, passed every policy check twice, and has stop rules and a one-step undo. It's a good candidate for the 40 stores under the boil-water notice." }))),
+          h("div", { class: "peritip" }, periMark(), h("div", {}, h("b", { text: "Peri's take" }), h("p", { text: "This fix did what Lee hoped at all 3 pilot stores, passed every policy check twice, and has stop rules and a one-step undo. It's a good candidate for the 40 stores under the water contamination alert." }))),
           sec("What it does", "bolt",
             h("ul", { class: "does" },
-              h("li", { html: I("truck") + "<span><b>Moves water before shelves run out.</b> When a store drops under 2 days of stock during a notice, nearby stores that aren't affected send cases on existing routes.</span>" }),
-              h("li", { html: I("users") + "<span><b>4 per customer while the notice is on.</b> Lifts on its own when the notice ends.</span>" }),
+              h("li", { html: I("truck") + "<span><b>Moves water before shelves run out.</b> When a store drops under 2 days of stock during an alert, nearby stores that aren't affected send cases on existing routes.</span>" }),
+              h("li", { html: I("users") + "<span><b>4 per customer while the alert is on.</b> Lifts on its own when the alert ends.</span>" }),
               h("li", { html: I("shield") + "<span><b>Never empties another store.</b> Senders keep at least their own safe stock.</span>" }))),
           sec("Pilot impact", "chart",
             h("div", { class: "metrics" }, metric("14 → 1", "times shelves ran out", "vs. 13 at similar stores"), metric("+18%", "water sales", "same 3 days"), metric("0", "policy issues", "4 policies, checked twice"))),
@@ -1095,14 +1095,14 @@ VIEWS["shakira-desktop"] = {
               h("tfoot", {}, h("tr", {}, h("td", { text: "Comparison stores" }), h("td", { text: "13" }), h("td", { text: "–" }), h("td", { text: "Escondido, San Marcos, Poway" }))))),
           sec("Pass criteria, set before the pilot", "flask",
             h("div", { class: "criteria" },
-              ...[["Shelves run out at least 50% less than comparison stores", "93% less", true], ["No sending store drops below its safe stock", "Lowest was 140%", true], ["No price changes during the notice", "None", true], ["Customer complaints don't go up", "0 new", true]].map(([t, r, ok]) => h("div", { class: "crit" }, h("span", { class: "dot ok", html: I("check") }), h("span", { text: t }), h("b", { text: r }))))),
+              ...[["Shelves run out at least 50% less than comparison stores", "93% less", true], ["No sending store drops below its safe stock", "Lowest was 140%", true], ["No price changes during the alert", "None", true], ["Customer complaints don't go up", "0 new", true]].map(([t, r, ok]) => h("div", { class: "crit" }, h("span", { class: "dot ok", html: I("check") }), h("span", { text: t }), h("b", { text: r }))))),
           sec("What we learned", "info",
             h("p", { class: "learn", text: "Oceanside's back room was full when the truck arrived. The fix now checks receiving space before sending, so cases don't wait on the truck." }))
         );
       }
       if (tab === "checks") {
-        const pol = [["SS-02", "Never take a store below its own safe stock", "Lowest sending store stayed at 140% of safe stock."], ["PR-07", "No price increases during an emergency", "Prices unchanged at all 3 stores."], ["EM-03", "Purchase limits during public-health notices", "4 per customer, lifts when the notice ends."], ["LB-01", "No extra shifts without manager approval", "Used existing delivery routes and staff."]];
-        const agents = [["pattern agent", "Found 14 sellouts across 3 stores in 5 days, all during notices.", "chart"], ["workflow agent", "Turned Lee's request into the transfer rule and the 4-per-customer limit.", "route"], ["policy agent", "Checked 4 policies before the pilot, and again with pilot data.", "shield"], ["Peri", "Talked with Lee, Roni and Tomás on the floor and in the truck.", "spark"]];
+        const pol = [["SS-02", "Never take a store below its own safe stock", "Lowest sending store stayed at 140% of safe stock."], ["PR-07", "No price increases during an emergency", "Prices unchanged at all 3 stores."], ["EM-03", "Purchase limits during public-health alerts", "4 per customer, lifts when the alert ends."], ["LB-01", "No extra shifts without manager approval", "Used existing delivery routes and staff."]];
+        const agents = [["pattern agent", "Found 14 sellouts across 3 stores in 5 days, all during water alerts.", "chart"], ["workflow agent", "Turned Lee's request into the transfer rule and the 4-per-customer limit.", "route"], ["policy agent", "Checked 4 policies before the pilot, and again with pilot data.", "shield"], ["Peri", "Talked with Lee, Roni and Tomás on the floor and in the truck.", "spark"]];
         body.append(
           sec("Policies checked by the policy agent", "shield",
             h("div", { class: "pols" }, ...pol.map(([code, name, why]) => h("div", { class: "pol" }, h("span", { class: "dot ok", html: I("check") }), h("div", {}, h("b", {}, h("code", { text: code }), name), h("small", { text: why })), h("span", { class: "pill green", text: "Passed ×2" }))))),
@@ -1115,13 +1115,13 @@ VIEWS["shakira-desktop"] = {
               h("div", { class: "person you" }, h("img", { src: AV.shakira, alt: "" }), h("div", {}, h("b", { text: "You" }), h("small", { text: S.rollout === "none" ? "Decide whether to share" : "Shared it · Day 4" }))))),
           sec("Safeguards when you share", "undo",
             h("ul", { class: "guards" },
-              ...[["waves", "Goes out in 3 waves: 10, 15, then 15 stores."], ["alert", "Pauses on its own if transfer errors go above 2%, or any store drops below safe stock."], ["undo", "Undo at any store in one step."], ["users", "Store managers are told before it starts in their store."], ["clock", "Ends on its own when the boil-water notice lifts."]].map(([ic, t]) => h("li", { html: I(ic) + `<span>${t}</span>` }))))
+              ...[["waves", "Goes out in 3 waves: 10, 15, then 15 stores."], ["alert", "Pauses on its own if transfer errors go above 2%, or any store drops below safe stock."], ["undo", "Undo at any store in one step."], ["users", "Store managers are told before it starts in their store."], ["clock", "Ends on its own when the water alert lifts."]].map(([ic, t]) => h("li", { html: I(ic) + `<span>${t}</span>` }))))
         );
       }
       if (tab === "trace") {
         const T = [
           ["Day 1 · 9:12 AM", "Peri", "Lee asked where the water was. Shelf and back room were empty.", "spark"],
-          ["9:13 AM", "pattern agent", "Found Vista and Oceanside short too, during the same notice.", "chart"],
+          ["9:13 AM", "pattern agent", "Found Vista and Oceanside short too, during the same alert.", "chart"],
           ["9:14 AM", "Lee", "Asked for 20 cases from Carlsbad.", "user"],
           ["9:14 AM", "policy agent", "Checked the transfer against SS-02. Carlsbad keeps 160% of safe stock.", "shield"],
           ["11:42 AM", "Roni", "Said yes to the reroute by voice from his truck.", "truck"],
@@ -1133,7 +1133,7 @@ VIEWS["shakira-desktop"] = {
           ["Day 2 · 8:05 AM", "Tomás", "Approved a 3-day pilot at Store 214, Vista and Oceanside.", "user"],
           ["Day 2–4", "pattern agent", "Tracked results against 3 comparison stores.", "chart"],
           ["Day 4 · 7:55 AM", "policy agent", "Rechecked all 4 policies with pilot data. All passed.", "shield"],
-          ["Day 4 · 8:00 AM", "Peri", "Asked you to review it for the 40 stores under the notice.", "spark"]
+          ["Day 4 · 8:00 AM", "Peri", "Asked you to review it for the 40 stores under the alert.", "spark"]
         ];
         if (S.rollout !== "none") T.push(["Day 4 · 9:02 AM", "You", "Shared it in 3 waves.", "user"]);
         if (S.rollout === "paused" || S.rollout === "rolledback") T.push(["9:20 AM", "workflow agent", "Paused wave 2: 6 stores couldn't record transfers.", "alert"]);
@@ -1154,7 +1154,7 @@ VIEWS["shakira-desktop"] = {
         h("h4", { id: "shh", text: "Share with 40 stores?" }),
         h("p", { class: "sheetsub", text: "Here's exactly what happens if you say yes." }),
         h("div", { class: "srows" },
-          ...[["store", "Where", "40 stores under the San Diego boil-water notice"], ["waves", "How", "3 waves over 2 days: 10, 15, then 15 stores"], ["alert", "Stops itself if", "transfer errors go above 2%, or any store drops below safe stock"], ["undo", "Undo", "one step, at one store or all of them"], ["users", "Who's told", "40 store managers, before it starts in their store"]].map(([ic, k, v]) => h("div", { class: "srow", html: I(ic) + `<b>${k}</b><span>${v}</span>` }))),
+          ...[["store", "Where", "40 stores under the San Diego water contamination alert"], ["waves", "How", "3 waves over 2 days: 10, 15, then 15 stores"], ["alert", "Stops itself if", "transfer errors go above 2%, or any store drops below safe stock"], ["undo", "Undo", "one step, at one store or all of them"], ["users", "Who's told", "40 store managers, before it starts in their store"]].map(([ic, k, v]) => h("div", { class: "srow", html: I(ic) + `<b>${k}</b><span>${v}</span>` }))),
         h("label", { class: "ackrow", for: "ack" }, ack, h("span", { text: "I've reviewed the pilot results and the checks." })),
         h("div", { class: "btns end" }, h("button", { class: "b ghost", type: "button", text: "Not yet", onclick: () => sheet.hidden = true }), go2)));
       ack.focus();
