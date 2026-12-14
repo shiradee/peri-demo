@@ -488,14 +488,49 @@ img{display:block}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="light-frame">
+:root{--bg:#FFFFFF;--bg2:#F6F8F5;--line:#E2E6E1;--outline:rgba(17,20,18,.16);--text:#111412;--muted:#626963;--acc:#1E5C3A}
+body{background:#fff;color:var(--text)}
+.top{background:#fff}
+.top .home{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:600;font-size:17px;text-decoration:none}
+.top .back{font-size:14px;color:var(--muted);text-decoration:none;margin-right:6px}
+.top .proj{font-size:14px;color:var(--muted)}
+.top .proj b{color:var(--text);font-weight:600}
+.hero h1{font-family:'Inter Tight',Inter,sans-serif;font-weight:650;letter-spacing:-.035em}
+.hero h1 em{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--acc)}
+.hero h1{text-wrap:balance}
+.num{background:var(--acc)}
+.moment{background:#fff;box-shadow:0 1px 2px rgba(17,20,18,.04),0 6px 18px rgba(17,20,18,.05)}
+.moment[aria-current=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.role[aria-pressed=true]{border-color:var(--acc);background:#EAF1EC}
+.stage{border-color:var(--line)}
+.caption{background:#F3F5F2;border-color:var(--line);color:var(--text)}
+.caption::after{background:var(--line)}
+.caption span{color:#454B46}
+.caption .when{color:#9A5B12}
+.caption img{box-shadow:0 0 0 2px var(--acc)}
+.capnav button{border-color:var(--outline);background:#fff;color:var(--text)}
+.capnav .pos{color:var(--muted)}
+.sound{background:#fff;color:var(--text);border-color:var(--outline)}
+.caption .cleisline{color:#4B3FD1!important}.caption .cleisline i{background:#6D5EF5}
+.drawer{background:rgba(17,20,18,.35)}
+.drawer-panel{background:#fff;border-left-color:var(--line);box-shadow:-20px 0 60px rgba(17,20,18,.12)}
+.drawer-x{color:var(--muted)}.drawer-x:hover{background:var(--bg2)}
+.drawer-kicker{color:var(--acc)}
+.drawer h2{color:var(--text);font-family:'Inter Tight',Inter,sans-serif;font-weight:650}
+.drawer-lede{color:#454B46}
+.howsteps li{background:#fff}
+@media (max-width:760px){.caption .capnav{width:calc(100% - 58px);align-items:center}.caption .capnav button,.caption .capnav .pos{white-space:nowrap}}
+</style>
 </head>
 <body>
 <header class="top">
-  <img src="logo-mark.svg" alt="">
-  <div class="brand"><span class="spark">✦</span> Peri <span>· AI for frontline work</span></div>
+  <a class="back" href="https://shirakates.com/#builds">←</a>
+  <a class="home" href="https://shirakates.com"><img src="logo-mark.svg" alt="">Shira Kates</a>
   <div class="right">
+    <span class="proj hide-sm"><b>Peri</b> · a working prototype</span>
     <button class="sound" id="sound" aria-pressed="false">🔈 Voice off</button>
-    <span class="hide-sm">A working prototype by</span><a href="https://shirakates.com">Shira Kates</a>
   </div>
 </header>
 
