@@ -568,6 +568,16 @@ body{background:#fff;color:var(--text)}
 .mlive .device.handheld{position:relative!important;left:auto!important;right:auto!important;top:auto!important;width:100%!important;height:100%!important;margin:0!important;padding:0;border-radius:0;box-shadow:none;background:#F6F7F9}
 .mlive .handheld .screen{border-radius:0}
 .mlive .status{display:none}
+.nudge-hint{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#4B3FD1;padding:0 2px}
+.nudge-hint .narr{display:inline-block;animation:nbounce 1s ease-in-out infinite}
+@keyframes nbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.composer.nudge input,.composer.nudge .mic{animation:nring 1.8s ease-out infinite}
+.composer.nudge input{border-color:#B9B0FB}
+.chips.nudge .chip{border-color:#B9B0FB}
+@keyframes nring{0%{box-shadow:0 0 0 0 rgba(109,94,245,.5)}70%{box-shadow:0 0 0 9px rgba(109,94,245,0)}100%{box-shadow:0 0 0 0 rgba(109,94,245,0)}}
+.mhear{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;margin:4px 0 2px;border-radius:999px;border:1.5px solid #6D5EF5;background:#fff;color:#4B3FD1;font:600 14.5px Inter,sans-serif}
+.mhear.on{background:#6D5EF5;color:#fff}
+.replay{margin-left:auto;padding:8px 12px!important;font-size:13px!important;white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -600,7 +610,7 @@ body{background:#fff;color:var(--text)}
   <p class="mmore">On a bigger screen you can explore every person and device.</p>
 </section>
 <div class="mlive" id="mlive" hidden role="dialog" aria-label="Talk to Peri as Lee">
-  <div class="mlive-top"><button type="button" id="mclose">← Back to the story</button><span>Live · you're Lee</span></div>
+  <div class="mlive-top"><button type="button" id="mclose">← Back to the story</button><button type="button" class="sound msound" id="msound" aria-pressed="false">🔈 Voice off</button></div>
   <div class="mlive-body" id="mlivebody"></div>
 </div>
 
@@ -706,13 +716,15 @@ const set = patch => { Object.assign(S, patch); listeners.forEach(f => f()); };
 // ---------- voice ----------
 let soundOn = false;
 const soundBtn = $("#sound");
-soundBtn.addEventListener("click", () => { soundOn = !soundOn; soundBtn.setAttribute("aria-pressed", soundOn); soundBtn.textContent = soundOn ? "🔊 Voice on" : "🔈 Voice off"; if (!soundOn) speechSynthesis?.cancel(); });
+const soundUI = new Set([soundBtn]);
+function setSound(on) { soundOn = on; soundUI.forEach(b => { b.setAttribute("aria-pressed", on); b.textContent = on ? "🔊 Voice on" : "🔈 Voice off"; }); if (!on) speechSynthesis?.cancel(); }
+soundBtn.addEventListener("click", () => setSound(!soundOn));
 let activeRec = null, activeBtn = null, micUsed = false;
 function stopListening() { if (activeRec) { const r = activeRec; activeRec = null; try { r.abort(); } catch {} } if (activeBtn) { activeBtn.classList.remove("on"); activeBtn = null; } }
-function speak(text, waveEl, onDone) {
+function speak(text, waveEl, onDone, force) {
   if (waveEl) waveEl.classList.add("on");
   const done = () => { waveEl && waveEl.classList.remove("on"); onDone && onDone(); };
-  if (!soundOn || !("speechSynthesis" in window)) { setTimeout(done, Math.min(4000, 60 * text.length)); return; }
+  if ((!soundOn && !force) || !("speechSynthesis" in window)) { setTimeout(done, Math.min(4000, 60 * text.length)); return; }
   stopListening();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[·•]/g, ","));
@@ -722,29 +734,40 @@ function speak(text, waveEl, onDone) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const micMsg = err => !SR ? "Voice input needs Chrome or Safari. Type instead." : (err === "not-allowed" || err === "service-not-allowed") ? "Mic blocked here. Allow it in your browser, or type." : "Didn't catch that. Tap the mic and try again.";
 // One tap = one answer. Tapping again while listening cancels. Peri never listens while it is talking.
-function listen(btn, onText) {
+function listen(btn, onText, onInterim) {
   if (!SR) { onText(null); return; }
   const wasThis = activeBtn === btn;
   stopListening();
   if (wasThis) return;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
-  const r = new SR(); r.lang = "en-US"; r.interimResults = false; r.continuous = false; r.maxAlternatives = 1;
+  // Safari on iPhone often never marks a result final; it sends interim results, then ends.
+  // So: take interim results, show them live, and finish after a short pause in speech.
+  const r = new SR(); r.lang = "en-US"; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
   activeRec = r; activeBtn = btn;
   btn.classList.add("on"); btn.setAttribute("aria-label", "Listening. Tap to stop");
-  let handled = false;
+  let handled = false, heard = "", quiet = null;
+  const cap = setTimeout(() => { try { r.stop(); } catch {} }, 12000);
   const finish = (t, err) => {
     if (handled) return; handled = true;
+    clearTimeout(quiet); clearTimeout(cap);
     if (activeRec === r) activeRec = null;
     if (activeBtn === btn) activeBtn = null;
     btn.classList.remove("on"); btn.setAttribute("aria-label", "Talk to Peri");
-    try { r.stop(); } catch {}
-    if (err === "aborted") return;
+    try { r.abort(); } catch {}
+    if (err === "aborted" && !t) return;
     if (t) micUsed = true;
-    onText(t || null, err);
+    onText(t || null, t ? undefined : err);
   };
-  r.onresult = e => { const res = e.results[e.results.length - 1]; if (res && res.isFinal !== false) finish(String(res[0].transcript || "").trim()); };
-  r.onerror = e => finish(null, e.error);
-  r.onend = () => finish(null, "no-speech");
+  r.onresult = e => {
+    let txt = "", final = false;
+    for (let k = 0; k < e.results.length; k++) { txt += e.results[k][0].transcript; if (e.results[k].isFinal) final = true; }
+    heard = txt.trim();
+    onInterim && onInterim(heard);
+    clearTimeout(quiet);
+    quiet = setTimeout(() => finish(heard), final ? 500 : 1300);
+  };
+  r.onerror = e => finish(heard || null, heard ? undefined : e.error);
+  r.onend = () => finish(heard || null, heard ? undefined : "no-speech");
   try { r.start(); } catch { finish(null, "busy"); }
 }
 
@@ -772,11 +795,23 @@ function composer({ placeholder, onSend, chips = [] }) {
   const input = h("input", { placeholder, "aria-label": placeholder, maxlength: 240 });
   const mic = h("button", { class: "iconbtn mic", type: "button", "aria-label": "Talk to Peri", html: ICON.mic });
   const send = h("button", { class: "iconbtn", type: "submit", "aria-label": "Send", html: ICON.send });
-  const form = h("form", { class: "composer" }, mic, input, send);
-  form.addEventListener("submit", e => { e.preventDefault(); const v = input.value.trim(); if (v) { input.value = ""; onSend(v, false); } });
-  mic.addEventListener("click", () => listen(mic, (t, err) => { if (t) onSend(t, true); else { input.value = ""; input.placeholder = micMsg(err); } }));
-  const chipRow = h("div", { class: "chips" }, chips.map(c => h("button", { class: "chip", type: "button", text: c, onclick: () => onSend(c, false) })));
-  return { form, chipRow, setChips(list) { chipRow.innerHTML = ""; list.forEach(c => chipRow.append(h("button", { class: "chip", type: "button", text: c, onclick: () => onSend(c, false) }))); } };
+  const form = h("form", { class: "composer nudge" }, mic, input, send);
+  const hint = h("div", { class: "nudge-hint", html: `<span class="narr" aria-hidden="true">↓</span> Your turn. Tap a suggestion, type, or tap the mic and talk.` });
+  let nudged = true;
+  const calm = () => { if (!nudged) return; nudged = false; form.classList.remove("nudge"); chipRow.classList.remove("nudge"); hint.remove(); };
+  form.addEventListener("submit", e => { e.preventDefault(); calm(); const v = input.value.trim(); if (v) { input.value = ""; input.placeholder = placeholder; onSend(v, false); } });
+  input.addEventListener("focus", calm);
+  mic.addEventListener("click", () => {
+    calm();
+    const was = mic.classList.contains("on");
+    listen(mic, (t, err) => { input.placeholder = placeholder; if (t) { input.value = ""; if (!soundOn) setSound(true); onSend(t, true); } else { input.value = ""; input.placeholder = micMsg(err); } }, t => { input.value = t; });
+    if (!was && mic.classList.contains("on")) { input.value = ""; input.placeholder = "Listening… speak now"; }
+    if (was) input.placeholder = placeholder;
+  });
+  const chipBtn = c => h("button", { class: "chip", type: "button", text: c, onclick: () => { calm(); onSend(c, false); } });
+  const chipRow = h("div", { class: "chips nudge" }, chips.map(chipBtn));
+  setTimeout(() => { if (nudged && chipRow.parentNode) chipRow.before(hint); else if (nudged && form.parentNode) form.before(hint); }, 0);
+  return { form, chipRow, setChips(list) { chipRow.innerHTML = ""; list.forEach(c => chipRow.append(chipBtn(c))); } };
 }
 const tabbar = (items, on) => h("nav", { class: "tabbar", "aria-label": "App sections" }, items.map(([ic, label]) => h("button", { type: "button", class: label === on ? "on" : "", "aria-disabled": label === on ? null : "true", "aria-current": label === on ? "page" : null, title: label === on ? null : "Not part of this demo", html: `${I(ic)}<span>${label}</span>` })));
 const vignette = (svg, label) => h("div", { class: "vignette", html: svg + (label ? `<span>${label}</span>` : "") });
@@ -978,7 +1013,9 @@ VIEWS["roni-truck"] = {
     const heard = h("div", { class: "vheard" });
     let alive = true; const obs = new MutationObserver(() => { if (!dev.isConnected) { alive = false; stopListening(); obs.disconnect(); } });
     const autoListen = () => { if (alive && micUsed && dev.isConnected) setTimeout(() => alive && !activeRec && listen(mic, onVoice), 250); };
-    const line = (text, expectReply) => { say.textContent = text; speak(text, wave, expectReply ? autoListen : null); };
+    const line = (text, expectReply) => { say.textContent = text; lastReply = !!expectReply; speak(text, wave, expectReply ? autoListen : null, true); };
+    let lastReply = false;
+    const replay = h("button", { class: "b ghost replay", type: "button", html: "&#128266; Hear it again", onclick: () => speak(say.textContent, wave, lastReply ? autoListen : null, true) });
     const renderEta = () => { eta.innerHTML = ""; eta.append(h("div", {}, h("b", { text: S.rerouted ? "8 stops" : "7 stops" }), "today"), h("div", {}, h("b", { text: S.rerouted ? "1:40 PM" : "—" }), "Store 214 water"), h("div", {}, h("b", { text: S.rerouted ? "+12 min" : "on time" }), "route change")); };
     const afterReroute = () => { btns.innerHTML = ""; btns.append(h("button", { class: "b", type: "button", text: "At the dock →", onclick: () => go("roni-glasses") })); };
     const reroute = () => { set({ rerouted: true, transfer: S.transfer === "none" ? "enroute" : S.transfer }); mapEl.innerHTML = SCENES.storeMap({ rerouted: true }); renderEta(); afterReroute(); line("Rerouted. Carlsbad dock B is 1 mile ahead. I moved your 2 PM drop to after Store 214. Anything else?", true); };
@@ -996,10 +1033,10 @@ VIEWS["roni-truck"] = {
       line("I heard \u201c" + t + "\u201d. " + (S.rerouted ? "You can ask how long, or what's next." : "Say yes to reroute, or later."), true);
     }
     mic.addEventListener("click", () => listen(mic, onVoice));
-    const dev = h("div", { class: "device truck ui" }, h("div", { class: "screen" }, h("div", { class: "rail", "aria-hidden": "true" }, h("span", { html: I("nav") }), h("span", { class: "on", html: I("spark") }), h("span", { html: I("music") }), h("span", { html: I("call") })), mapEl, h("div", { class: "drive" }, h("div", { class: "mini-av", style: "color:#AEB8C6" }, periMark(), "Peri · voice first"), say, h("div", { class: "vrow" }, mic, wave), heard, btns, eta, hint)));
+    const dev = h("div", { class: "device truck ui" }, h("div", { class: "screen" }, h("div", { class: "rail", "aria-hidden": "true" }, h("span", { html: I("nav") }), h("span", { class: "on", html: I("spark") }), h("span", { html: I("music") }), h("span", { html: I("call") })), mapEl, h("div", { class: "drive" }, h("div", { class: "mini-av", style: "color:#AEB8C6" }, periMark(), "Peri · voice first"), say, h("div", { class: "vrow" }, mic, wave, replay), heard, btns, eta, hint)));
     stage.append(dev); obs.observe(stage, { childList: true });
     renderEta();
-    if (S.rerouted) { afterReroute(); line("You're rerouted. Carlsbad dock B is coming up."); } else setTimeout(ask, 500);
+    if (S.rerouted) { afterReroute(); line("You're rerouted. Carlsbad dock B is coming up."); } else ask();
   }
 };
 
@@ -1330,8 +1367,14 @@ MOMENTS.forEach(([vid, day, title, text, art, who]) => $("#moments").append(h("l
     if (k !== "full") vis.append(h("div", { class: "msc", html: slice(art()) }));
     vis.append(h("img", { class: "mdev", src: `img/m/${vid}.jpg`, alt: `${title}: ${v.device || ""} screen`, loading: i ? "lazy" : "eager" }));
     vis.append(h("img", { class: "mwho", src: AV[who], alt: "" }));
+    const hear = vid === "roni-truck" ? h("button", { type: "button", class: "mhear", html: "&#9654;&#xFE0E; Hear Peri talk to Roni", onclick: e => {
+        const b = e.currentTarget;
+        if (b.classList.contains("on")) { speechSynthesis.cancel(); return; }
+        b.classList.add("on"); b.innerHTML = "&#9632;&#xFE0E; Stop";
+        speak("Urgent stop. Pick up 20 cases of water at Carlsbad, dock B, for Store 214. They're under a water contamination alert. Reroute?", null, () => { b.classList.remove("on"); b.innerHTML = "&#9654;&#xFE0E; Hear Peri talk to Roni"; }, true);
+      } }) : "";
     track.append(h("article", { class: "mcard", "aria-label": `Moment ${i + 1} of ${MOMENTS.length}: ${title}` }, vis,
-      h("div", { class: "mtext" }, h("span", { class: "mwhen", text: v.when }), h("b", { text: title }), h("p", { text: v.caption }),
+      h("div", { class: "mtext" }, h("span", { class: "mwhen", text: v.when }), h("b", { text: title }), h("p", { text: v.caption }), hear,
         v.cleis ? h("div", { class: "mbts", html: `<span>✦ Behind the scenes</span>` }, document.createTextNode(v.cleis)) : "")));
   });
   const go2 = h("button", { type: "button", class: "mgo", html: ICON.spark + " Talk to Peri" });
@@ -1352,6 +1395,7 @@ MOMENTS.forEach(([vid, day, title, text, art, who]) => $("#moments").append(h("l
   next.addEventListener("click", () => to(idx === cards.length - 1 ? 0 : idx + 1));
   update();
   const live = $("#mlive"), body = $("#mlivebody"); let mounted = false, back = null;
+  const ms = $("#msound"); soundUI.add(ms); setSound(soundOn); ms.addEventListener("click", () => setSound(!soundOn));
   go2.addEventListener("click", () => {
     back = document.activeElement; live.hidden = false; document.body.style.overflow = "hidden";
     if (!mounted) { VIEWS["lee-handheld"].mount(body); mounted = true; }
