@@ -523,6 +523,52 @@ body{background:#fff;color:var(--text)}
 .howsteps li{background:#fff}
 @media (max-width:760px){.caption .capnav{width:calc(100% - 58px);align-items:center}.caption .capnav button,.caption .capnav .pos{white-space:nowrap}}
 </style>
+<style id="mobile-story">
+.mstory,.mlive{display:none}
+@media (max-width:760px){
+  .strip,.stagewrap{display:none!important}
+  .mstory{display:block;padding:4px var(--mpad,16px) 40px;overflow-x:clip}
+  .mlive:not([hidden]){display:flex}
+}
+.mstory h2{font-family:'Inter Tight',Inter,sans-serif;font-weight:650;letter-spacing:-.02em;font-size:22px;margin:8px 0 4px;color:var(--text)}
+.mstory .msub{margin:0 0 16px;font-size:15px;color:var(--muted)}
+.mtrack{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(-1 * var(--mpad,16px));padding:2px var(--mpad,16px) 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mtrack::-webkit-scrollbar{display:none}
+.mcard{flex:0 0 86%;scroll-snap-align:center;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(17,20,18,.04),0 8px 24px rgba(17,20,18,.06)}
+.mvis{position:relative;overflow:hidden;background:#EDE7DE}
+.mvis .msc{position:absolute;inset:0}.mvis .msc svg{width:100%;height:100%;display:block}
+.mvis img.mdev{position:absolute;left:50%;transform:translateX(-50%);display:block;box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.mvis.phone{aspect-ratio:4/5}.mvis.phone img.mdev{top:7%;height:100%;border-radius:26px 26px 0 0}
+.mvis.wide{aspect-ratio:4/3}.mvis.wide img.mdev{bottom:6%;width:92%;border-radius:10px}
+.mvis.square{aspect-ratio:1/1}.mvis.square img.mdev{bottom:6%;width:90%;border-radius:10px}
+.mvis.tall{aspect-ratio:4/5}.mvis.tall img.mdev{top:8%;width:90%;border-radius:10px 10px 0 0}
+.mvis.full img.mdev{position:static;transform:none;width:100%;box-shadow:none}
+.mvis .mwho{position:absolute;left:12px;top:12px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:2}
+.mtext{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.mtext .mwhen{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9A5B12}
+.mtext b{font-size:18px;line-height:1.25;color:var(--text)}
+.mtext p{margin:0;font-size:15px;line-height:1.5;color:#454B46}
+.mtext .mbts{margin-top:4px;font-size:14px;line-height:1.45;color:#4B3FD1}
+.mtext .mbts span{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#ECEAFE;font-size:12px;font-weight:700}
+.mfinal{justify-content:center;align-items:flex-start;padding:28px 22px;gap:12px;background:#F6F8F5}
+.mfinal img{width:64px;height:64px;border-radius:50%}
+.mfinal h3{margin:0;font-family:'Inter Tight',Inter,sans-serif;font-weight:650;font-size:26px;line-height:1.1;letter-spacing:-.02em;color:var(--text)}
+.mfinal p{margin:0;font-size:15.5px;line-height:1.5;color:#454B46}
+.mgo svg{width:18px;height:18px;flex:none}.mgo{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border:0;border-radius:999px;background:#6D5EF5;color:#fff;font:600 16px Inter,sans-serif}
+.mlink{background:none;border:0;padding:4px 0;font:600 15px Inter,sans-serif;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.mdots{display:flex;gap:7px}.mdots i{width:8px;height:8px;border-radius:50%;background:#CFD6D0;transition:width .2s,background .2s}.mdots i.on{width:22px;border-radius:4px;background:var(--acc)}
+.mnext{min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--acc);background:#fff;color:var(--acc);font:600 15px Inter,sans-serif}
+.mmore{margin:18px 0 0;font-size:13.5px;color:var(--muted)}
+.mlive{position:fixed;inset:0;z-index:60;background:#F6F7F9;flex-direction:column;height:100dvh}
+.mlive-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--line)}
+.mlive-top button{background:none;border:0;font:600 15px Inter,sans-serif;color:var(--text);padding:8px 4px}
+.mlive-top span{font-size:13px;color:var(--muted)}
+.mlive-body{flex:1;min-height:0;display:flex}
+.mlive .device.handheld{position:relative!important;left:auto!important;right:auto!important;top:auto!important;width:100%!important;height:100%!important;margin:0!important;padding:0;border-radius:0;box-shadow:none;background:#F6F7F9}
+.mlive .handheld .screen{border-radius:0}
+.mlive .status{display:none}
+</style>
 </head>
 <body>
 <header class="top">
@@ -545,6 +591,18 @@ body{background:#fff;color:var(--text)}
     <div><span class="tag">✦ With Peri AI</span><b>6 days</b><span>A worker's fix, approved, piloted and shared to 40 stores</span></div>
   </div>
 </section>
+
+<section class="mstory" id="mstory" aria-labelledby="msh">
+  <h2 id="msh">Six days, five moments</h2>
+  <p class="msub">Swipe to follow the fix from the aisle to 40 stores.</p>
+  <div class="mtrack" id="mtrack"></div>
+  <div class="mnav"><div class="mdots" id="mdots" aria-hidden="true"></div><button type="button" class="mnext" id="mnext">Next →</button></div>
+  <p class="mmore">On a bigger screen you can explore every person and device.</p>
+</section>
+<div class="mlive" id="mlive" hidden role="dialog" aria-label="Talk to Peri as Lee">
+  <div class="mlive-top"><button type="button" id="mclose">← Back to the story</button><span>Live · you're Lee</span></div>
+  <div class="mlive-body" id="mlivebody"></div>
+</div>
 
 <section class="strip" aria-labelledby="sh">
   <h2 id="sh"><span class="num">1</span> Pick a moment</h2>
@@ -1261,6 +1319,49 @@ PEOPLE.forEach(p => $("#roles").append(h("button", { class: "role", type: "butto
 MOMENTS.forEach(([vid, day, title, text, art, who]) => $("#moments").append(h("li", {}, h("button", { class: "moment", type: "button", "data-view": vid, onclick: () => go(vid, true), "aria-label": `${day}: ${title}. ${text}` },
   h("div", { class: "art", html: slice(art()) }, h("img", { class: "who", src: AV[who], alt: "" }), h("span", { class: "day", text: day })),
   h("div", { class: "cap" }, h("b", { text: title }), h("span", { text: text }), h("div", { class: "mtags" }, (VIEWS[vid].steps || []).map(i => h("span", { text: HOW[i][0] }))))))));
+
+// ---- guided mobile story ----
+(() => {
+  const track = $("#mtrack"); if (!track) return;
+  const KIND = { "lee-handheld": "phone", "roni-truck": "wide", "roni-glasses": "full", "shakira-desktop": "tall", "lee-kiosk": "square" };
+  MOMENTS.forEach(([vid, day, title, , art, who], i) => {
+    const v = VIEWS[vid], k = KIND[vid];
+    const vis = h("div", { class: "mvis " + k });
+    if (k !== "full") vis.append(h("div", { class: "msc", html: slice(art()) }));
+    vis.append(h("img", { class: "mdev", src: `img/m/${vid}.jpg`, alt: `${title}: ${v.device || ""} screen`, loading: i ? "lazy" : "eager" }));
+    vis.append(h("img", { class: "mwho", src: AV[who], alt: "" }));
+    track.append(h("article", { class: "mcard", "aria-label": `Moment ${i + 1} of ${MOMENTS.length}: ${title}` }, vis,
+      h("div", { class: "mtext" }, h("span", { class: "mwhen", text: v.when }), h("b", { text: title }), h("p", { text: v.caption }),
+        v.cleis ? h("div", { class: "mbts", html: `<span>✦ Behind the scenes</span>` }, document.createTextNode(v.cleis)) : "")));
+  });
+  const go2 = h("button", { type: "button", class: "mgo", html: ICON.spark + " Talk to Peri" });
+  const how = h("button", { type: "button", class: "mlink", text: "How Peri works" });
+  track.append(h("article", { class: "mcard mfinal", "aria-label": "Your turn" }, h("img", { src: AV.lee, alt: "" }), h("h3", { text: "Your turn: you're Lee." }),
+    h("p", { text: "The water aisle is empty and customers are asking. Ask Peri what to do. It's live, powered by Claude, and you can type or talk." }), go2, how));
+  const cards = [...track.children], dots = $("#mdots"), next = $("#mnext");
+  cards.forEach(() => dots.append(h("i")));
+  let idx = 0;
+  const update = () => {
+    const mid = track.scrollLeft + track.clientWidth / 2;
+    idx = cards.reduce((b, c, i) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(cards[b].offsetLeft + cards[b].offsetWidth / 2 - mid) ? i : b, 0);
+    [...dots.children].forEach((d, i) => d.classList.toggle("on", i === idx));
+    next.textContent = idx === cards.length - 1 ? "Start over" : idx === cards.length - 2 ? "Your turn →" : "Next →";
+  };
+  const to = i => track.scrollTo({ left: cards[i].offsetLeft - (track.clientWidth - cards[i].offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" });
+  track.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+  next.addEventListener("click", () => to(idx === cards.length - 1 ? 0 : idx + 1));
+  update();
+  const live = $("#mlive"), body = $("#mlivebody"); let mounted = false, back = null;
+  go2.addEventListener("click", () => {
+    back = document.activeElement; live.hidden = false; document.body.style.overflow = "hidden";
+    if (!mounted) { VIEWS["lee-handheld"].mount(body); mounted = true; }
+    $("#mclose").focus();
+  });
+  const close = () => { speechSynthesis?.cancel?.(); stopListening(); live.hidden = true; document.body.style.overflow = ""; back && back.focus && back.focus(); };
+  $("#mclose").addEventListener("click", close);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !live.hidden) close(); });
+  how.addEventListener("click", () => openDrawer(null));
+})();
 go("lee-handheld");
 })();
 </script>
